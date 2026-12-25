@@ -44,10 +44,19 @@ npx -y github:Liebreich-Software/xrechnung-cli -r --format junit ./invoices/ > j
 - **RAM-Only Online XML/PDF Validator:** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
 - **GitHub Action (Sticky PR Compliance Badge + SARIF):** [Liebreich-Software/xrechnung-en16931-action](https://github.com/Liebreich-Software/xrechnung-en16931-action)
 - **German `BR-DE-*` / `BR-CO-*` Error Code Guide:** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/)
-- **JetBrains IDE Plugins (IntelliJ / WebStorm / PhpStorm / Rider):** [XRechnung Validator Lite (Free)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0-zugferd-validator-lite) · [Pro](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0-zugferd-en-16931-live-validator)
+- **JetBrains IDE Plugins (IntelliJ / WebStorm / PhpStorm / Rider):** [XRechnung Validator Lite (Free)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [Pro](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator)
 
-## Rejected E-Invoice Before `01.01.2027`?
-If DATEV, Lexware, sevDesk, Peppol, or public-sector portals reject your ERP export:
-- **48h Sample Invoice Diagnosis & Corrected XML + KoSIT Report:** **390 €** (Endpreis nach § 19 UStG, keine USt.-Ausweisung) -> [Self-Serve 48h Export-Fix bestellen](https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage)
+## Official KoSIT `XRechnung 3.0.2` Report (`19 €`) & 48h Export Fix
+Need official KoSIT v1.6.3 proof for Steuerberater, DATEV, auditors, or rejected ERP exports ahead of `01.01.2027`?
+- **Offizieller KoSIT `XRechnung 3.0.2` Prüfbericht (3 Prüfläufe · RAM-only · Zero-Storage · Ed25519-Siegel):** **19 € Endpreis** (§ 19 UStG, keine USt.-Ausweisung) -> [Online-Prüfer & 19 € KoSIT-Prüfbericht](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) ([Direkt bestellen](https://liebreichsoftware.com/tools/de/audit-beauftragen/?paket=kosit-pruefbericht-19))
+- **48h Sample Invoice Diagnosis & Corrected XML + KoSIT Report:** **390 € Endpreis** (§ 19 UStG, keine USt.-Ausweisung) -> [Self-Serve 48h Export-Fix bestellen](https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage)
+
+## Offizieller KoSIT-Prüfbericht (`19 €`), JetBrains IDE Plugins & Atlassian Connect-EOS (`31.01.2027`)
+
+- **Kostenloser Online-XRechnung-/ZUGFeRD-Prüfer + Offizieller KoSIT `XRechnung 3.0.2` Prüfbericht (`19 €` Endpreis gemäß § 19 UStG, keine Umsatzsteuer ausgewiesen):** 3 Prüfläufe mit offiziellem KoSIT v1.6.3, druckfertigem HTML/PDF-Protokoll, rohem KoSIT-XML & Ed25519-Siegel — **100 % RAM-only, Zero-Storage** -> [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) ([Direkt zum 19 € Prüfbericht](https://liebreichsoftware.com/tools/de/audit-beauftragen/?paket=kosit-pruefbericht-19))
+- **JetBrains Marketplace IDE Plugins (5 Live · 100 % Offline, Zero-Egress — IntelliJ / PhpStorm / WebStorm / Rider / PyCharm):**
+  - [XRechnung Lite (Gratis · #37588)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [XRechnung Pro (#37131)](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator) · [ZeroLeak Secret & PII Guard (#37129)](https://plugins.jetbrains.com/plugin/37129-zeroleak-secret--pii-guard) · [BFSG & WCAG 2.2 AA Guard (#37130)](https://plugins.jetbrains.com/plugin/37130-bfsg--wcag-2-2-aa-live-guard) · [NIS2 & DORA Guard (#37721)](https://plugins.jetbrains.com/plugin/37721-nis2--dora-live-compliance-guard) · [Alle Plugins](https://liebreichsoftware.com/apps/#jetbrains-marketplace)
+- **Atlassian `Runs on Atlassian` Connect-EOS `31.01.2027` Suite (`19/19` Live Zero-Egress Forge Apps):**
+  - [Connect-EOS `31.01.2027` Migrations-Hub](https://liebreichsoftware.com/atlassian-connect-eos-migration/) · [20 % DACH Solution-Partner-Kit (Free 1–10 User Sandbox)](https://liebreichsoftware.com/de/partner/atlassian/) · [Zero-Egress Trust Center](https://liebreichsoftware.com/trust/) · [DORA Resilience Copilot](https://liebreichsoftware.com/apps/dora-resilience/)
 
 *Technical EN 16931 validation only — not legal or tax advice.*
