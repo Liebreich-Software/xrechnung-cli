@@ -17,10 +17,66 @@ export const XRECHNUNG_3_0_SPEC_ID =
 export const ALLOWED_TYPE_CODES = new Set(["326", "380", "381", "384", "389", "875", "876", "877"]);
 export const SEPA_PAYMENT_CODES = new Set(["30", "58", "59"]);
 export const RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/";
+export const KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-pro-panel";
+export const FIX_PACK_URL = "https://liebreichsoftware.com/de/e-rechnung-48h-fix/";
+export const RULE_DOC_URLS = Object.freeze({
+  "BR-CO-10": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+  "BR-CO-11": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+  "BR-CO-12": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+  "BR-CO-13": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+  "BR-CO-14": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+  "BR-CO-15": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+  "BR-CO-16": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+  "BR-S-08": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+  "BR-S-09": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+  "BR-DE-1": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
+  "BR-DE-01": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
+  "BR-DE-18": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
+  "IBAN-MOD97": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
+  "BR-DE-2": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
+  "BR-DE-02": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
+  "BR-DE-5": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
+  "BR-DE-6": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
+  "BR-DE-7": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
+  "BR-DE-15": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-15-leitweg-id/",
+  "BR-DE-15-CHECKSUM": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-15-leitweg-id/",
+  "ZUGFERD-NO-XML": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/zugferd-pdfa3-fehler/",
+  "ZUGFERD-PDF-NO-XML": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/zugferd-pdfa3-fehler/",
+  "ZUGFERD-XML-MISSING": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/zugferd-pdfa3-fehler/",
+  "PDF/A-3": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/zugferd-pdfa3-fehler/",
+  "DATEV": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/datev-lexware-sevdesk-abgelehnt/",
+  "LEXWARE": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/datev-lexware-sevdesk-abgelehnt/",
+  "SEVDESK": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/datev-lexware-sevdesk-abgelehnt/",
+  "PFLICHT-2027": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/pflicht-2027-800000-euro-check/",
+});
 export const FIX_PACK_HINT_DE =
-  "E-Rechnung abgelehnt vor dem 01.01.2027? 48h Exportfehler-Diagnose & Fixpaket: 390 € (Endpreis nach § 19 UStG, keine USt.-Ausweisung) -> https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage";
+  "E-Rechnung abgelehnt vor dem 01.01.2027? KoSIT-Validator-Prüfbericht (XRechnung 3.0.2, 19 € Endpreis § 19 UStG): https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-pro-panel | 48h Exportfehler-Fixpaket (390 € Endpreis gemäß § 19 UStG, keine USt.-Ausweisung): https://liebreichsoftware.com/de/e-rechnung-48h-fix/";
 export const FIX_PACK_HINT_EN =
-  "E-invoice rejected before 01.01.2027? 48h export diagnosis & fix pack: €390 (final price per § 19 UStG, no VAT charged) -> https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage";
+  "E-invoice rejected before 01.01.2027? KoSIT Validator Report (XRechnung 3.0.2, €19 final § 19 UStG): https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-pro-panel | 48h Export Fix Pack (€390 final per § 19 UStG, no VAT charged): https://liebreichsoftware.com/de/e-rechnung-48h-fix/";
+
+export function resolveRuleDocUrl(ruleId, context = "") {
+  const code = String(ruleId || "").trim().toUpperCase();
+  const ctx = `${code} ${String(context || "").trim().toUpperCase()}`;
+  if (Object.prototype.hasOwnProperty.call(RULE_DOC_URLS, code)) {
+    return RULE_DOC_URLS[code];
+  }
+  if (code.startsWith("BR-DE-15") || ctx.includes("LEITWEG")) {
+    return RULE_DOC_URLS["BR-DE-15"];
+  }
+  if (code.startsWith("BR-DE-23")) {
+    return RULE_DOC_URLS["BR-DE-1"];
+  }
+  if (ctx.includes("ZUGFERD") || ctx.includes("FACTUR-X") || ctx.includes("FACTURX") || ctx.includes("PDF/A-3") || ctx.includes("PDFA3")) {
+    return RULE_DOC_URLS["PDF/A-3"];
+  }
+  if (ctx.includes("DATEV") || ctx.includes("LEXWARE") || ctx.includes("SEVDESK")) {
+    return RULE_DOC_URLS.DATEV;
+  }
+  if (ctx.includes("PFLICHT-2027") || ctx.includes("800000")) {
+    return RULE_DOC_URLS["PFLICHT-2027"];
+  }
+  return RULE_DOCS_URL;
+}
 
 /** Exact BigInt integer-cent parser (zero IEEE-754 float drift). */
 export function parseCentsBigInt(raw) {
@@ -153,7 +209,15 @@ function getFirstText(xml, localTag) {
 export function validateXmlBuffer(buf, { fileLabel = "invoice.xml", profile = "auto" } = {}) {
   const findings = [];
   const add = (rule_id, severity, bt, title, message, remediation) => {
-    findings.push({ rule_id, severity, bt, title, message, remediation });
+    findings.push({
+      rule_id,
+      severity,
+      bt,
+      title,
+      message,
+      remediation,
+      doc_url: resolveRuleDocUrl(rule_id, `${bt} ${title} ${message}`),
+    });
   };
 
   const cleanedForSecurity = stripCommentsPreserveLines(buf.toString("utf8"));
@@ -514,8 +578,12 @@ export function validateXmlBuffer(buf, { fileLabel = "invoice.xml", profile = "a
 }
 
 function finalize(fileLabel, syntax, profile, findings, summary = {}) {
-  const errors = findings.filter((f) => f.severity === "ERROR").length;
-  const warnings = findings.filter((f) => f.severity === "WARNING").length;
+  const enriched = findings.map((f) => ({
+    ...f,
+    doc_url: f.doc_url || resolveRuleDocUrl(f.rule_id, `${f.bt || ""} ${f.title || ""} ${f.message || ""}`),
+  }));
+  const errors = enriched.filter((f) => f.severity === "ERROR").length;
+  const warnings = enriched.filter((f) => f.severity === "WARNING").length;
   return {
     file: fileLabel,
     valid: errors === 0,
@@ -524,7 +592,7 @@ function finalize(fileLabel, syntax, profile, findings, summary = {}) {
     errors,
     warnings,
     summary,
-    findings,
+    findings: enriched,
   };
 }
 
@@ -583,14 +651,16 @@ export function toSarif(results) {
         rulesMap.set(f.rule_id, {
           id: f.rule_id,
           shortDescription: { text: f.title },
-          helpUri: RULE_DOCS_URL,
+          helpUri: f.doc_url || resolveRuleDocUrl(f.rule_id, `${f.bt || ""} ${f.title || ""}`),
           defaultConfiguration: { level: f.severity === "ERROR" ? "error" : "warning" },
         });
       }
       sarifResults.push({
         ruleId: f.rule_id,
         level: f.severity === "ERROR" ? "error" : "warning",
-        message: { text: `[${f.bt}] ${f.message} — Fix: ${f.remediation}` },
+        message: {
+          text: `[${f.bt}] ${f.message} — Fix: ${f.remediation} — Docs: ${f.doc_url || resolveRuleDocUrl(f.rule_id, `${f.bt || ""} ${f.title || ""}`)}`,
+        },
         locations: [
           {
             physicalLocation: {
@@ -640,7 +710,10 @@ export function toJunitXml(results) {
       }
       const msg = errs.map((e) => `${e.rule_id} (${e.bt}): ${e.message}`).join(" | ");
       const body = errs
-        .map((e) => `[${e.rule_id}] ${e.bt} ${e.title}: ${e.message}\nFix: ${e.remediation}`)
+        .map(
+          (e) =>
+            `[${e.rule_id}] ${e.bt} ${e.title}: ${e.message}\nFix: ${e.remediation}\nDocs: ${e.doc_url || resolveRuleDocUrl(e.rule_id, `${e.bt || ""} ${e.title || ""}`)}`
+        )
         .join("\n\n");
       return (
         `  <testcase classname="xrechnung-cli.${xmlEsc(r.profile)}" name="${xmlEsc(r.file)}">\n` +
@@ -739,7 +812,12 @@ export function runCli(argv = process.argv.slice(2)) {
           total_warnings: totalWarnings,
           results,
           ...(totalErrors > 0
-            ? { help_docs: RULE_DOCS_URL, export_rescue: lang === "en" ? FIX_PACK_HINT_EN : FIX_PACK_HINT_DE }
+            ? {
+                help_docs: RULE_DOCS_URL,
+                kosit_report_url: KOSIT_REPORT_URL,
+                fix_pack_url: FIX_PACK_URL,
+                export_rescue: lang === "en" ? FIX_PACK_HINT_EN : FIX_PACK_HINT_DE,
+              }
             : {}),
         },
         null,
@@ -759,6 +837,7 @@ export function runCli(argv = process.argv.slice(2)) {
       for (const f of r.findings) {
         console.log(`  - [${f.severity}] ${f.rule_id} (${f.bt}): ${f.message}`);
         console.log(`    Fix: ${f.remediation}`);
+        console.log(`    Docs: ${f.doc_url || resolveRuleDocUrl(f.rule_id, `${f.bt || ""} ${f.title || ""}`)}`);
       }
     }
     if (totalErrors > 0) {
