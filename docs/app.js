@@ -177,7 +177,7 @@
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>
     <ram:ApplicableHeaderTradeAgreement>
-      <ram:BuyerReference>991-12345-61</ram:BuyerReference>
+      <ram:BuyerReference>991-12345-73</ram:BuyerReference>
       <ram:SellerTradeParty>
         <ram:Name>Shopware ERP Beispiel GmbH</ram:Name>
         <ram:DefinedTradeContact>

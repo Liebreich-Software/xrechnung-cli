@@ -365,6 +365,8 @@ textarea:focus-visible {
 }
 
 .lg-card {
+  min-width: 0;
+  max-width: 100%;
   background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -582,6 +584,9 @@ textarea {
 }
 
 .xr-finding {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   margin-bottom: 10px;
@@ -698,6 +703,8 @@ textarea {
 }
 
 .solid-card {
+  min-width: 0;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -705,12 +712,14 @@ textarea {
   box-shadow: 0 2px 8px rgba(17, 19, 21, 0.04);
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
 }
 
 .solid-card h3 {
   margin: 0;
   font-size: 1.04rem;
+  word-break: break-word;
 }
 
 .solid-card p {
@@ -721,6 +730,8 @@ textarea {
 
 .code-snippet {
   margin: 0;
+  width: 100%;
+  max-width: 100%;
   padding: 9px 11px;
   border-radius: 8px;
   background: var(--core-deep);
