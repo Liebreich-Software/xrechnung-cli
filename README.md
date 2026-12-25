@@ -1,6 +1,6 @@
 # xrechnung-cli — Zero-Egress XRechnung 3.0.2 & ZUGFeRD 2.3 CLI Validator (EN 16931)
 
-**100% offline, zero-dependency, `<40ms` CLI validator** for German **XRechnung 3.0.2** (UBL 2.1 & UN/CEFACT CII), **ZUGFeRD 2.3 / Factur-X hybrid PDFs**, and **EU EN 16931** electronic invoices — built for Germany's **`01.01.2027` B2B E-Rechnung Mandate**.
+**100% offline, zero-dependency, `<40ms` CLI pre-check validator** for German **XRechnung 3.0.2** (UBL 2.1 & UN/CEFACT CII), **ZUGFeRD 2.3 / Factur-X hybrid PDFs**, and **EU EN 16931** electronic invoices — built for Germany's **`01.01.2027` B2B E-Rechnung Mandate** *(deterministic local pre-checks without JVM; full Open-Source KoSIT v1.6.3 validation runs on our German Server-RAM validator, 0 disk storage, up to 6 MB ZUGFeRD PDF / 2 MB XML)*.
 
 - **Zero Egress (GDPR / GoBD-safe):** Pure Node.js 18+ standard library (`0` npm dependencies, `0` network calls, `0` JVM startup). Confidential invoices never leave your machine or CI runner.
 - **Exact BigInt Integer-Cent Math:** Checks `BR-CO-10`, `BR-CO-13`, `BR-CO-15`, and `BR-CO-16` with zero floating-point rounding drift.
@@ -39,7 +39,8 @@ npx -y github:Liebreich-Software/xrechnung-cli -r --format junit ./invoices/ > j
 ## Production CI Gate & 2027 E-Invoicing Resources
 
 - **Zero-Storage CI Regression Gate (`<= 16 KB` metadata, `0` XML uploads):** [E-Rechnung Release Gate (`99 €` / `199 €` / month, final price, § 19 UStG)](https://liebreichsoftware.com/de/e-rechnung-release-gate/)
-- **Free Online Web Validator (German Server-RAM, Zero Disk Storage) & KoSIT Validation Report:** [XRechnung & ZUGFeRD EN 16931 Validator (`19 €` final price, § 19 UStG)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
+- **Free Online Web Validator (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · Zero Disk Storage) & KoSIT Validation Report:** [XRechnung & ZUGFeRD EN 16931 Validator (`19 €` final price, § 19 UStG)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
+- **19 € Technical Single-Error Diagnosis (No Invoice Upload · § 19 UStG final price, no VAT charged):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung)
 - **Rejected 2027 ERP Exports (`48h` diagnosis & fix):** [Germany E-Invoicing 2027 XRechnung / ZUGFeRD Fix](https://liebreichsoftware.com/en/germany-einvoicing-2027-xrechnung-fix/)
 - **ERP Integrators & System Houses:** [Liebreich ERP Partner Program](https://liebreichsoftware.com/partner/#erp-partner)
 
@@ -50,19 +51,17 @@ npx -y github:Liebreich-Software/xrechnung-cli -r --format junit ./invoices/ > j
 - **Live Browser-RAM Interactive Validator (XML + Pure-JS FlateDecode ZUGFeRD PDF/A-3, 0 Bytes Upload):** [liebreich-software.github.io/xrechnung-cli/](https://liebreich-software.github.io/xrechnung-cli/)
 - **PHP 8.1+ / Composer Package (`Shopware 6` & `WooCommerce`):** [Liebreich-Software/xrechnung-zugferd-php](https://github.com/Liebreich-Software/xrechnung-zugferd-php) (`composer require liebreich/xrechnung-zugferd-validator`)
 - **100% Browser-Local Offline Validator (liebreichsoftware.com):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/)
-- **RAM-Only Online XML/PDF Validator:** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
+- **RAM-Only Online XML/PDF Validator (German Server-RAM, up to 6 MB ZUGFeRD PDF / 2 MB XML, 0 disk storage):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
 - **GitHub Action (Sticky PR Compliance Badge + SARIF):** [Liebreich-Software/xrechnung-en16931-action](https://github.com/Liebreich-Software/xrechnung-en16931-action)
 - **German `BR-DE-*` / `BR-CO-*` Error Code Guide:** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/)
 - **JetBrains IDE Plugins (IntelliJ / WebStorm / PhpStorm / Rider):** [XRechnung Validator Lite (Free)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [Pro](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator)
 
-## KoSIT Validator Report (`XRechnung 3.0.2`, Open-Source KoSIT Validator) (`19 €`) & 48h Export Fix
-Need Open-Source KoSIT v1.6.3 Validator proof for Steuerberater, DATEV, auditors, or rejected ERP exports ahead of `01.01.2027`?
-- **KoSIT-Validator-Prüfbericht (`XRechnung 3.0.2`, Open-Source-KoSIT-Validator) (3 Prüfläufe · RAM-only · Zero-Storage · Ed25519-Siegel):** **19 € Endpreis** (§ 19 UStG, keine USt.-Ausweisung) -> [Online-Prüfer & 19 € KoSIT-Prüfbericht](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) ([Direkt bestellen](https://liebreichsoftware.com/tools/de/audit-beauftragen/?paket=kosit-pruefbericht-19))
-- **48h Sample Invoice Diagnosis & Corrected XML + KoSIT Report:** **390 € Endpreis** (§ 19 UStG, keine USt.-Ausweisung) -> [Self-Serve 48h Export-Fix bestellen](https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage)
+## KoSIT-Validator-Prüfbericht (`19 €`), Einzelfehler-Diagnose (`19 €`), 48h Fix (`390 €`) & IDE/Cloud Suite
 
-## KoSIT-Validator-Prüfbericht (XRechnung 3.0.2) (`19 €`), JetBrains IDE Plugins & Atlassian Connect-EOS (`31.01.2027`)
-
-- **Kostenloser Online-XRechnung-/ZUGFeRD-Prüfer + KoSIT-Validator-Prüfbericht (`XRechnung 3.0.2`, Open-Source-KoSIT-Validator) (`19 €` Endpreis gemäß § 19 UStG, keine Umsatzsteuer ausgewiesen):** 3 Prüfläufe mit Open-Source-KoSIT-Validator v1.6.3, druckfertigem HTML/PDF-Protokoll, rohem KoSIT-XML & Ed25519-Siegel — **100 % RAM-only, Zero-Storage** -> [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) ([Direkt zum 19 € Prüfbericht](https://liebreichsoftware.com/tools/de/audit-beauftragen/?paket=kosit-pruefbericht-19))
+Need Open-Source KoSIT v1.6.3 Validator proof (German Server-RAM, up to 6 MB ZUGFeRD PDF / 2 MB XML, 0 disk storage) for Steuerberater, DATEV, auditors, or rejected ERP exports ahead of `01.01.2027`?
+- **19 € Technische Einzelfehler-Diagnose (ohne Originalrechnung · 0 Upload · Endpreis gemäß § 19 UStG, keine USt.-Ausweisung):** [Direkt zur 19-€-Einzelfehler-Diagnose](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung)
+- **KoSIT-Validator-Prüfbericht (`XRechnung 3.0.2`, Open-Source-KoSIT-Validator v1.6.3 · 3 Prüfläufe · RAM-only · Zero-Storage · Ed25519-Siegel):** **19 € Endpreis** (§ 19 UStG, keine USt.-Ausweisung) -> [Online-Prüfer & 19 € KoSIT-Prüfbericht](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) ([Direkt bestellen](https://liebreichsoftware.com/tools/de/audit-beauftragen/?paket=kosit-pruefbericht-19))
+- **48h Sample Invoice Diagnosis & Corrected XML + KoSIT Report:** **390 € Endpreis** (§ 19 UStG, keine USt.-Ausweisung) -> [EN 48h Fix Pack](https://liebreichsoftware.com/en/germany-einvoicing-2027-xrechnung-fix/) · [DE 48h Export-Fix](https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage)
 - **JetBrains Marketplace IDE Plugins (`v2027.1.0` · 5 Live · 100 % Offline, Zero-Egress — IntelliJ / PhpStorm / WebStorm / Rider / PyCharm):**
   - [XRechnung Lite (Gratis · #37588)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [XRechnung Pro (#37131)](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator) · [ZeroLeak Secret & PII Guard (#37129)](https://plugins.jetbrains.com/plugin/37129-zeroleak-secret--pii-guard) · [BFSG & WCAG 2.2 AA Guard (#37130)](https://plugins.jetbrains.com/plugin/37130-bfsg--wcag-2-2-aa-live-guard) · [NIS2 & DORA Guard (#37721)](https://plugins.jetbrains.com/plugin/37721-nis2--dora-live-compliance-guard) · [Alle Plugins](https://liebreichsoftware.com/apps/#jetbrains-marketplace)
 - **Atlassian `Runs on Atlassian` Connect-EOS `31.01.2027` Suite (`19/19` Live Zero-Egress Forge Apps):**
