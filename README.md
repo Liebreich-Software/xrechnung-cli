@@ -38,7 +38,9 @@ npx -y github:Liebreich-Software/xrechnung-cli -r --format junit ./invoices/ > j
 
 ## Related Zero-Egress E-Rechnung Tools by Liebreich Software
 
-- **100% Browser-Local Offline Validator (0 bytes uploaded):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/)
+- **Live Browser-RAM Interactive Validator (XML + Pure-JS FlateDecode ZUGFeRD PDF/A-3, 0 Bytes Upload):** [liebreich-software.github.io/xrechnung-cli/](https://liebreich-software.github.io/xrechnung-cli/)
+- **PHP 8.1+ / Composer Package (`Shopware 6` & `WooCommerce`):** [Liebreich-Software/xrechnung-zugferd-php](https://github.com/Liebreich-Software/xrechnung-zugferd-php) (`composer require liebreich/xrechnung-zugferd-validator`)
+- **100% Browser-Local Offline Validator (liebreichsoftware.com):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/)
 - **RAM-Only Online XML/PDF Validator:** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
 - **GitHub Action (Sticky PR Compliance Badge + SARIF):** [Liebreich-Software/xrechnung-en16931-action](https://github.com/Liebreich-Software/xrechnung-en16931-action)
 - **German `BR-DE-*` / `BR-CO-*` Error Code Guide:** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/)

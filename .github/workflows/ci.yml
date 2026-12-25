@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-      - name: Run zero-egress validator unit tests
-        run: node --test test/cli.test.mjs
+      - name: Run zero-egress CLI & Browser-RAM validator unit tests
+        run: node --test test/cli.test.mjs test/browser-engine.test.mjs
       - name: Verify npm tarball contents
         run: npm pack --dry-run

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'">
+  <title>XRechnung 3.0.2 &amp; ZUGFeRD 2.3 Validator — 100% Browser-RAM (Zero-Egress) | Liebreich Software</title>
+  <meta name="description" content="Kostenloser 100% Browser-RAM Validator für XRechnung 3.0.2 (UBL 2.1 &amp; UN/CEFACT CII) und ZUGFeRD 2.3 / Factur-X PDF/A-3 (Pure-JS FlateDecode). 0 Bytes Upload, exakte Integer-Cent-Summen, Leitweg-ID ISO 7064 Mod 97-10, § 19 UStG Kategorie E &amp; ?kanzlei= White-Label.">
+  <link rel="canonical" href="https://liebreich-software.github.io/xrechnung-cli/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Liebreich Software">
+  <meta property="og:title" content="XRechnung 3.0.2 &amp; ZUGFeRD 2.3 Browser-RAM Validator (Zero-Egress)">
+  <meta property="og:description" content="XML &amp; hybride ZUGFeRD PDF/A-3 direkt im Browser-RAM prüfen — 0 Bytes Upload, 0 Cookies, 0 Tracker.">
+  <meta property="og:url" content="https://liebreich-software.github.io/xrechnung-cli/">
+  <script src="./inflate.js" defer></script>
+  <script src="./validator-engine.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Zum Validator springen</a>
+
+  <header class="lg-nav-glass">
+    <div class="container nav-inner">
+      <a class="brand" href="https://liebreich-software.github.io/">
+        <span class="lg-orb-xs" aria-hidden="true"><span class="lg-orb-core">LS</span></span>
+        <span>Liebreich Software · E-Rechnung</span>
+      </a>
+      <nav class="nav-links" aria-label="Hauptnavigation">
+        <a class="lg-dock-item" href="./" aria-current="page">Browser-Validator</a>
+        <a class="lg-dock-item" href="#kanzlei">Kanzlei White-Label</a>
+        <a class="lg-dock-item" href="#ecosystem">PHP / CLI / Action / IDE</a>
+        <a class="lg-dock-item" href="https://liebreich-software.github.io/">Hub</a>
+        <a class="lg-btn-primary lg-btn-accent lg-btn-sm" href="https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390&src=ghpages-validator" target="_blank" rel="noopener noreferrer">48h Export-Rescue (390 &euro;)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-pills">
+          <span class="lg-badge"><span class="lg-badge-dot" aria-hidden="true"></span>Zero-Egress · CSP connect-src &apos;none&apos;</span>
+          <span class="lg-badge lg-badge-accent">UBL 2.1 · CII · ZUGFeRD 2.3 PDF/A-3</span>
+          <span class="lg-badge lg-badge-dark">01.01.2027 E-Rechnungspflicht DE</span>
+        </div>
+        <h1>XRechnung 3.0.2 &amp; ZUGFeRD 2.3 direkt im Browser-RAM prüfen</h1>
+        <p class="hero-lead">
+          Deterministische EN-16931-Prüfung für <strong>XML</strong> und <strong>hybride ZUGFeRD / Factur-X PDF/A-3</strong> per eingebautem Pure-JS-FlateDecode-Entpacker:
+          exakte BigInt-Cent-Summen (<code>BR-CO-10/13/15/16</code>), <code>BR-DE-1/2/15/16</code> (strikte <code>PartyTaxScheme</code>- &amp; Leitweg-ID ISO 7064 Mod 97-10 Prüfung),
+          IBAN Mod-97, <strong>&sect; 19 UStG Kategorie E</strong> und ZUGFeRD-MINIMUM-Ablehnung. <strong>0 Bytes verlassen Ihr Gerät.</strong>
+        </p>
+
+        <div class="deadline-strip" role="note">
+          <span><strong>Ab 01.01.2027 Pflicht</strong> für deutsche B2B-Unternehmen &gt; 800.000 &euro; Vorjahresumsatz (EN 16931). Rein technische Prüfung, keine Rechts- oder Steuerberatung.</span>
+          <a class="lg-btn-ghost lg-btn-sm" href="https://liebreichsoftware.com/tools/de/xrechnung-fehler/" target="_blank" rel="noopener noreferrer">Fehlercode-Lexikon &rarr;</a>
+        </div>
+
+        <div class="kanzlei-banner" id="kanzlei-banner" role="note" hidden>
+          <strong>Empfohlen von Steuerkanzlei / Partner <span id="kanzlei-banner-name"></span>:</strong>
+          Prüfen Sie Ihre XRechnung-XML oder ZUGFeRD-PDF kostenlos und 100 % offline im Arbeitsspeicher Ihres Browsers — 0 Bytes Upload, 0 Cookies, 0 Speicherung.
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="workbench">
+          <div class="lg-card no-print">
+            <h2 class="panel-title">1. XML oder ZUGFeRD PDF/A-3 lokal laden</h2>
+            <p class="panel-sub">Dateien werden ausschließlich per <code>FileReader</code> im Browser-RAM gelesen. <code>connect-src &apos;none&apos;</code> blockiert technisch jede Netzwerkübertragung.</p>
+
+            <form id="xr-form">
+              <div class="dropzone" id="xr-dropzone">
+                <label for="xr-file">XRechnung (.xml) oder ZUGFeRD / Factur-X (.pdf) hier ablegen</label>
+                <input id="xr-file" type="file" accept=".xml,.pdf,application/xml,text/xml,application/pdf">
+                <p class="dropzone-note">Max. 10 MB · Pure-JS RFC 1950/1951 FlateDecode für PDF/A-3 · 0 Upload.</p>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="xr-profile">Prüfprofil</label>
+                  <select id="xr-profile">
+                    <option value="auto" selected>Automatisch (XRechnung 3.0.2 / EN 16931)</option>
+                    <option value="xrechnung-3.0">Strikt XRechnung 3.0.2 (alle BR-DE-*)</option>
+                    <option value="en16931">EU EN 16931 / ZUGFeRD 2.3 COMFORT</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="xr-xml">Oder UBL-/CII-XML direkt einfügen</label>
+                <textarea id="xr-xml" rows="10" spellcheck="false" placeholder="&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;&#10;&lt;ubl:Invoice ...&gt;"></textarea>
+              </div>
+
+              <div class="demo-row" aria-label="Interaktive Ein-Klick-Demos">
+                <button class="lg-btn-ghost lg-btn-sm" id="demo-valid" type="button">Gültige XRechnung 3.0</button>
+                <button class="lg-btn-ghost lg-btn-sm" id="demo-ustg19" type="button">&sect; 19 UStG (Kat. E)</button>
+                <button class="lg-btn-ghost lg-btn-sm" id="demo-broken" type="button">Fehlerhafte XRechnung</button>
+                <button class="lg-btn-ghost lg-btn-sm" id="demo-zugferd-pdf" type="button">ZUGFeRD 2.3 PDF (zlib-Demo)</button>
+                <button class="lg-btn-ghost lg-btn-sm" id="demo-minimum" type="button">ZUGFeRD MINIMUM (Fehler)</button>
+                <button class="lg-btn-ghost lg-btn-sm" id="demo-clear" type="button">Leeren</button>
+              </div>
+
+              <div class="submit-row">
+                <button class="lg-btn-primary lg-btn-accent" id="xr-submit" type="submit">Jetzt im Browser-RAM prüfen &rarr;</button>
+              </div>
+              <div class="status-line" id="xr-status" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+
+          <div class="lg-card" aria-live="polite">
+            <h2 class="panel-title">2. Prüfergebnis, Summen &amp; Audit-Export</h2>
+            <div class="result-empty" id="res-empty">
+              Wählen Sie eine lokale <code>.xml</code>- oder <code>.pdf</code>-Rechnung aus oder testen Sie eine der 5 Ein-Klick-Demos links.
+              Der Validator prüft in unter 5&nbsp;ms ohne Serverkontakt und liefert konkrete Regelcodes (<code>BR-DE-15</code>, <code>BR-DE-16</code>, <code>BR-CO-10..16</code>, <code>BR-E-10</code>, <code>IBAN-MOD97</code>).
+            </div>
+            <div id="res-output" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section no-print" id="kanzlei">
+      <div class="container">
+        <div class="lg-card">
+          <span class="lg-badge lg-badge-accent">B2B2B · Steuerkanzleien, DATEV- &amp; ERP-Berater</span>
+          <h2 class="panel-title">White-Label Mandanten-Prüflink erstellen (<code>?kanzlei=</code>)</h2>
+          <p class="panel-sub">Teilen Sie diesen Zero-Egress-Validator kostenlos mit Mandanten. Ihr Kanzleiname erscheint im Vertrauens-Banner sowie in der Kopfzeile des gedruckten Prüfprotokolls — ohne Konto und ohne Datenspeicherung.</p>
+          <div class="grid-2">
+            <div>
+              <label for="kanzlei-input">Kanzlei- oder Partnername</label>
+              <input id="kanzlei-input" type="text" maxlength="80" placeholder="z. B. Müller &amp; Partner Steuerberatung" autocomplete="off">
+            </div>
+            <div>
+              <label for="kanzlei-share-url">Fertiger Mandanten-Prüflink</label>
+              <input id="kanzlei-share-url" type="url" readonly value="https://liebreich-software.github.io/xrechnung-cli/">
+            </div>
+          </div>
+          <div class="submit-row">
+            <button class="lg-btn-primary lg-btn-sm" id="kanzlei-copy-btn" type="button">Mandanten-Link kopieren</button>
+            <a class="lg-btn-ghost lg-btn-sm" id="kanzlei-preview-link" href="./" target="_blank" rel="noopener noreferrer">Vorschau öffnen &nearr;</a>
+            <span class="xr-copy-note" id="kanzlei-copy-status" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section no-print">
+      <div class="container">
+        <div class="cta-dark-band">
+          <div>
+            <span class="lg-badge lg-badge-dark">48h Export-Rescue vor 01.01.2027 · 0 &euro; Vorkasse</span>
+            <h2>Shopware-, WooCommerce- oder ERP-Export wird abgewiesen?</h2>
+            <p>Wir prüfen Ihren anonymisierten Musterbeleg gegen das offizielle KoSIT-Regelwerk und liefern in 48 Stunden korrigiertes XML, KoSIT-Prüfbericht und konkrete Ursachenliste für Entwickler — <strong>390 &euro; Festpreis (Endpreis gemäß &sect; 19 UStG, keine USt.-Ausweisung)</strong>.</p>
+          </div>
+          <a class="lg-btn-primary lg-btn-accent" href="https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390&src=ghpages-validator" target="_blank" rel="noopener noreferrer">390-&euro;-Fixpaket bestellen &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section no-print" id="ecosystem">
+      <div class="container">
+        <div class="section-head">
+          <span class="lg-badge">Zero-Egress Developer Suite</span>
+          <h2>Derselbe EN-16931-Kern für PHP, Node.js, CI/CD, Python, IDE &amp; MCP</h2>
+          <p>Binden Sie die E-Rechnungs-Prüfung direkt vor dem Rechnungsversand in Shopware 6, WooCommerce, GitHub Actions, PhpStorm oder KI-Workflows ein.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="solid-card">
+            <span class="lg-badge lg-badge-accent">PHP 8.1+ · Composer</span>
+            <h3>Shopware 6 &amp; WooCommerce Validator</h3>
+            <p>Zero-Dependency PHP-Paket inkl. Pure-PHP FlateDecode PDF/A-3 Extraktor, SARIF/JUnit CLI &amp; Copy-Paste-Hooks.</p>
+            <pre class="code-snippet">composer require liebreich/xrechnung-zugferd-validator</pre>
+            <a href="https://github.com/Liebreich-Software/xrechnung-zugferd-php" target="_blank" rel="noopener noreferrer">GitHub: xrechnung-zugferd-php &rarr;</a>
+          </article>
+
+          <article class="solid-card">
+            <span class="lg-badge">Node.js 18+ · CLI</span>
+            <h3>xrechnung-cli (Zero-Install)</h3>
+            <p>Stapelprüfung rekursiver Ordner für XML &amp; ZUGFeRD-PDFs mit SARIF 2.1.0 &amp; JUnit-XML Export.</p>
+            <pre class="code-snippet">npx -y github:Liebreich-Software/xrechnung-cli -r ./invoices/</pre>
+            <a href="https://github.com/Liebreich-Software/xrechnung-cli" target="_blank" rel="noopener noreferrer">GitHub: xrechnung-cli &rarr;</a>
+          </article>
+
+          <article class="solid-card">
+            <span class="lg-badge">GitHub Action · CI/CD</span>
+            <h3>XRechnung EN 16931 Gate</h3>
+            <p>Automatische Pull-Request-Prüfung mit Sticky-Compliance-Badge, Annotationen &amp; GitHub Code Scanning SARIF.</p>
+            <pre class="code-snippet">uses: Liebreich-Software/xrechnung-en16931-action@v1</pre>
+            <a href="https://github.com/Liebreich-Software/xrechnung-en16931-action" target="_blank" rel="noopener noreferrer">GitHub: xrechnung-en16931-action &rarr;</a>
+          </article>
+
+          <article class="solid-card">
+            <span class="lg-badge">JetBrains Marketplace</span>
+            <h3>PhpStorm / IntelliJ Live Validator</h3>
+            <p>Inline-XML-Prüfung direkt beim Bearbeiten von XRechnung-Templates in PhpStorm, IntelliJ IDEA &amp; WebStorm.</p>
+            <p>
+              <a href="https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0-zugferd-validator-lite" target="_blank" rel="noopener noreferrer">Lite (Kostenlos) &nearr;</a>
+              &middot;
+              <a href="https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0-zugferd-en-16931-live-validator" target="_blank" rel="noopener noreferrer">Pro Live Validator &nearr;</a>
+            </p>
+          </article>
+
+          <article class="solid-card">
+            <span class="lg-badge">Python 3 · PyPI</span>
+            <h3>liebreich Python SDK</h3>
+            <p>Offline-Validierung via <code>validate_erechnung_local()</code> &amp; CLI für Python-ERP- und DATEV-Pipelines.</p>
+            <pre class="code-snippet">pip install liebreich</pre>
+            <a href="https://pypi.org/project/liebreich/" target="_blank" rel="noopener noreferrer">PyPI: liebreich &rarr;</a>
+          </article>
+
+          <article class="solid-card">
+            <span class="lg-badge">MCP · KI-Agenten</span>
+            <h3>liebreich-mcp-compliance</h3>
+            <p>Model Context Protocol Server + Offline-CLI für Cursor, Claude Desktop, Windsurf &amp; CI-Automationen.</p>
+            <pre class="code-snippet">npx -y liebreich-mcp-compliance</pre>
+            <a href="https://www.npmjs.com/package/liebreich-mcp-compliance" target="_blank" rel="noopener noreferrer">npm: liebreich-mcp-compliance &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 Liebreich Software · 100% Browser-RAM · 0 Cookies · 0 Tracker · CSP <code>connect-src &apos;none&apos;</code></span>
+      <div class="footer-links">
+        <a href="https://liebreich-software.github.io/">GitHub.io Hub</a>
+        <a href="https://liebreichsoftware.com/tools/de/xrechnung-fehler/" target="_blank" rel="noopener noreferrer">Fehler-Guides</a>
+        <a href="https://liebreichsoftware.com/de/datenschutz/" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+        <a href="https://liebreichsoftware.com/impressum.html" target="_blank" rel="noopener noreferrer">Impressum</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
