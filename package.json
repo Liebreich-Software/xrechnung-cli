@@ -17,8 +17,8 @@
     "url": "https://github.com/Liebreich-Software/xrechnung-cli/issues"
   },
   "bin": {
-    "xrechnung-cli": "./bin/xrechnung-cli.mjs",
-    "xrechnung-check": "./bin/xrechnung-cli.mjs"
+    "xrechnung-cli": "bin/xrechnung-cli.mjs",
+    "xrechnung-check": "bin/xrechnung-cli.mjs"
   },
   "exports": {
     ".": "./bin/xrechnung-cli.mjs"
