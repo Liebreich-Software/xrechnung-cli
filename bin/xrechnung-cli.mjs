@@ -1,0 +1,776 @@
+#!/usr/bin/env node
+/**
+ * xrechnung-cli — 100% Zero-Egress EN 16931 / XRechnung 3.0.2 / ZUGFeRD 2.3 CLI Validator
+ * Pure Node.js 18+ stdlib: 0 dependencies, 0 network calls, GDPR/GoBD-safe.
+ * Supports single files, recursive directories, UBL 2.1, UN/CEFACT CII & ZUGFeRD/Factur-X PDFs,
+ * exact BigInt integer-cent reconciliation, SARIF 2.1.0 & JUnit XML CI reports.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { fileURLToPath } from "node:url";
+
+export const VERSION = "1.0.0";
+export const XRECHNUNG_3_0_SPEC_ID =
+  "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
+export const ALLOWED_TYPE_CODES = new Set(["326", "380", "381", "384", "389", "875", "876", "877"]);
+export const SEPA_PAYMENT_CODES = new Set(["30", "58", "59"]);
+export const RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/";
+export const FIX_PACK_HINT_DE =
+  "E-Rechnung abgelehnt vor dem 01.01.2027? 48h Exportfehler-Diagnose & Fixpaket: 390 € (Endpreis nach § 19 UStG, keine USt.-Ausweisung) -> https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage";
+export const FIX_PACK_HINT_EN =
+  "E-invoice rejected before 01.01.2027? 48h export diagnosis & fix pack: €390 (final price per § 19 UStG, no VAT charged) -> https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage";
+
+/** Exact BigInt integer-cent parser (zero IEEE-754 float drift). */
+export function parseCentsBigInt(raw) {
+  const s = String(raw || "").trim().replace(",", ".");
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(s);
+  if (!m) return null;
+  const neg = m[1] === "-";
+  const whole = BigInt(m[2]);
+  const fracRaw = m[3] || "";
+  const frac2 = (fracRaw + "00").slice(0, 2);
+  let cents = whole * 100n + BigInt(frac2);
+  if (fracRaw.length > 2 && Number(fracRaw[2]) >= 5) {
+    cents += 1n;
+  }
+  return neg ? -cents : cents;
+}
+
+export function formatCents(cents) {
+  if (cents === null || cents === undefined) return "n/a";
+  const neg = cents < 0n;
+  const abs = neg ? -cents : cents;
+  const whole = abs / 100n;
+  const frac = (abs % 100n).toString().padStart(2, "0");
+  return `${neg ? "-" : ""}${whole}.${frac}`;
+}
+
+export function absBigInt(v) {
+  return v < 0n ? -v : v;
+}
+
+export function validateIban(raw) {
+  const clean = String(raw || "").replace(/\s+/g, "").toUpperCase();
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(clean)) return false;
+  const rearranged = clean.slice(4) + clean.slice(0, 4);
+  let digits = "";
+  for (const ch of rearranged) {
+    const code = ch.charCodeAt(0);
+    digits += code >= 65 && code <= 90 ? String(code - 55) : ch;
+  }
+  let rem = 0;
+  for (let i = 0; i < digits.length; i += 1) {
+    rem = (rem * 10 + (digits.charCodeAt(i) - 48)) % 97;
+  }
+  return rem === 1;
+}
+
+export function validateLeitwegId(raw) {
+  const val = String(raw || "").trim();
+  const m = /^(\d{2,12})(?:-([A-Za-z0-9]{1,30}))?-(\d{2})$/.exec(val);
+  if (!m) return { looksLikeLeitweg: false, valid: true, expected: "", provided: "" };
+  const baseRaw = m[1] + (m[2] || "");
+  let numeric = "";
+  for (const ch of baseRaw.toUpperCase()) {
+    const code = ch.charCodeAt(0);
+    if (code >= 48 && code <= 57) numeric += ch;
+    else if (code >= 65 && code <= 90) numeric += String(code - 55);
+  }
+  const full = numeric + "00";
+  let rem = 0;
+  for (let i = 0; i < full.length; i += 1) {
+    rem = (rem * 10 + (full.charCodeAt(i) - 48)) % 97;
+  }
+  const expected = String(98 - rem).padStart(2, "0");
+  return { looksLikeLeitweg: true, valid: expected === m[3], expected, provided: m[3] };
+}
+
+export function extractXmlFromPdfBuffer(buf) {
+  const isInvoiceXml = (candidate) =>
+    candidate.includes("CrossIndustryInvoice") ||
+    candidate.includes(":Invoice") ||
+    candidate.includes("<Invoice") ||
+    candidate.includes("CreditNote");
+
+  const latin1 = buf.toString("latin1");
+  const directMatch =
+    /<\?xml[\s\S]{50,2000000}?(?:CrossIndustryInvoice|Invoice|CreditNote)\s*>/i.exec(latin1);
+  if (directMatch && isInvoiceXml(directMatch[0])) {
+    return Buffer.from(directMatch[0], "utf8");
+  }
+
+  let pos = 0;
+  while (pos < buf.length) {
+    const sIdx = buf.indexOf("stream", pos, "latin1");
+    if (sIdx === -1) break;
+    let start = sIdx + 6;
+    if (buf[start] === 0x0d && buf[start + 1] === 0x0a) start += 2;
+    else if (buf[start] === 0x0a || buf[start] === 0x0d) start += 1;
+    const eIdx = buf.indexOf("endstream", start, "latin1");
+    if (eIdx === -1) break;
+    let end = eIdx;
+    while (end > start && (buf[end - 1] === 0x0a || buf[end - 1] === 0x0d)) end -= 1;
+    const slice = buf.subarray(start, end);
+    for (const inflate of [zlib.inflateSync, zlib.inflateRawSync]) {
+      try {
+        const out = inflate(slice);
+        const text = out.toString("utf8");
+        if (text.includes("<") && isInvoiceXml(text)) {
+          return out;
+        }
+      } catch {
+        // Non-FlateDecode stream
+      }
+    }
+    pos = eIdx + 9;
+  }
+  return null;
+}
+
+function stripCommentsPreserveLines(xml) {
+  return xml.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, " "));
+}
+
+function getBlocks(xml, localTag) {
+  const re = new RegExp(
+    `<(?:[A-Za-z0-9_.-]+:)?${localTag}\\b[^>]*>([\\s\\S]*?)</(?:[A-Za-z0-9_.-]+:)?${localTag}>`,
+    "g"
+  );
+  const out = [];
+  let m;
+  while ((m = re.exec(xml)) !== null) out.push(m[1]);
+  return out;
+}
+
+function getFirstText(xml, localTag) {
+  const blocks = getBlocks(xml, localTag);
+  if (!blocks.length) return "";
+  return blocks[0].replace(/<[^>]+>/g, "").trim();
+}
+
+export function validateXmlBuffer(buf, { fileLabel = "invoice.xml", profile = "auto" } = {}) {
+  const findings = [];
+  const add = (rule_id, severity, bt, title, message, remediation) => {
+    findings.push({ rule_id, severity, bt, title, message, remediation });
+  };
+
+  const cleanedForSecurity = stripCommentsPreserveLines(buf.toString("utf8"));
+  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(cleanedForSecurity)) {
+    add(
+      "XML-XXE-GUARD",
+      "ERROR",
+      "Security",
+      "Forbidden XML DOCTYPE / ENTITY declaration",
+      "XML contains <!DOCTYPE> or <!ENTITY> which is forbidden in EN 16931 / XRechnung processing.",
+      "Remove all DTD/DOCTYPE/ENTITY declarations from your invoice XML generator."
+    );
+    return finalize(fileLabel, "UNSAFE XML", profile, findings);
+  }
+
+  const rawXml = cleanedForSecurity;
+  const rootMatch = /<(?:[A-Za-z0-9_.-]+:)?(Invoice|CreditNote|CrossIndustryInvoice)\b/.exec(rawXml);
+  if (!rootMatch) {
+    add(
+      "XML-SYNTAX-ROOT",
+      "ERROR",
+      "Syntax",
+      "Unrecognized EN 16931 root element",
+      "Expected UBL 2.1 <Invoice>/<CreditNote> or UN/CEFACT CII <CrossIndustryInvoice>.",
+      "Export a valid UBL 2.1 or UN/CEFACT CII EN 16931 XML invoice."
+    );
+    return finalize(fileLabel, "UNKNOWN", profile, findings);
+  }
+
+  const rootLocal = rootMatch[1];
+  const isUbl = rootLocal === "Invoice" || rootLocal === "CreditNote";
+  const syntax = isUbl ? "UBL 2.1" : "UN/CEFACT CII";
+
+  let specId = "";
+  let invId = "";
+  let issueDate = "";
+  let typeCode = "";
+  let currency = "";
+  let buyerRef = "";
+  let sellerName = "";
+  let sellerVat = "";
+  let sellerCountry = "";
+  let sellerContactName = "";
+  let sellerContactPhone = "";
+  let sellerContactEmail = "";
+  let buyerName = "";
+  let buyerCountry = "";
+  let paymentCode = "";
+  let iban = "";
+  let lineExtTotal = null;
+  let allowanceTotal = 0n;
+  let chargeTotal = 0n;
+  let taxExclTotal = null;
+  let taxTotalAmt = null;
+  let taxInclTotal = null;
+  let prepaidAmt = 0n;
+  let roundingAmt = 0n;
+  let payableAmt = null;
+  const lineSums = [];
+
+  if (isUbl) {
+    specId = getFirstText(rawXml, "CustomizationID");
+    invId = getFirstText(rawXml, "ID");
+    issueDate = getFirstText(rawXml, "IssueDate");
+    typeCode = getFirstText(
+      rawXml,
+      rootLocal === "CreditNote" ? "CreditNoteTypeCode" : "InvoiceTypeCode"
+    );
+    currency = getFirstText(rawXml, "DocumentCurrencyCode");
+    buyerRef = getFirstText(rawXml, "BuyerReference");
+
+    const supBlock = getBlocks(rawXml, "AccountingSupplierParty")[0] || "";
+    sellerName = getFirstText(supBlock, "RegistrationName") || getFirstText(supBlock, "Name");
+    // Strictly read VAT/Tax ID from PartyTaxScheme (NEVER PartyLegalEntity/CompanyID!)
+    const taxSchemes = getBlocks(supBlock, "PartyTaxScheme");
+    for (const ts of taxSchemes) {
+      const cid = getFirstText(ts, "CompanyID");
+      if (cid) {
+        sellerVat = cid;
+        break;
+      }
+    }
+    sellerCountry = getFirstText(supBlock, "IdentificationCode");
+    const contactBlock = getBlocks(supBlock, "Contact")[0] || "";
+    sellerContactName = getFirstText(contactBlock, "Name");
+    sellerContactPhone = getFirstText(contactBlock, "Telephone");
+    sellerContactEmail = getFirstText(contactBlock, "ElectronicMail");
+
+    const cusBlock = getBlocks(rawXml, "AccountingCustomerParty")[0] || "";
+    buyerName = getFirstText(cusBlock, "RegistrationName") || getFirstText(cusBlock, "Name");
+    buyerCountry = getFirstText(cusBlock, "IdentificationCode");
+
+    const pmBlock = getBlocks(rawXml, "PaymentMeans")[0] || "";
+    paymentCode = getFirstText(pmBlock, "PaymentMeansCode");
+    const acctBlock = getBlocks(pmBlock, "PayeeFinancialAccount")[0] || "";
+    iban = getFirstText(acctBlock, "ID");
+
+    const taxTotBlock = getBlocks(rawXml, "TaxTotal")[0] || "";
+    taxTotalAmt = parseCentsBigInt(getFirstText(taxTotBlock, "TaxAmount"));
+
+    const monBlock = getBlocks(rawXml, "LegalMonetaryTotal")[0] || "";
+    lineExtTotal = parseCentsBigInt(getFirstText(monBlock, "LineExtensionAmount"));
+    allowanceTotal = parseCentsBigInt(getFirstText(monBlock, "AllowanceTotalAmount")) ?? 0n;
+    chargeTotal = parseCentsBigInt(getFirstText(monBlock, "ChargeTotalAmount")) ?? 0n;
+    taxExclTotal = parseCentsBigInt(getFirstText(monBlock, "TaxExclusiveAmount"));
+    taxInclTotal = parseCentsBigInt(getFirstText(monBlock, "TaxInclusiveAmount"));
+    prepaidAmt = parseCentsBigInt(getFirstText(monBlock, "PrepaidAmount")) ?? 0n;
+    roundingAmt = parseCentsBigInt(getFirstText(monBlock, "PayableRoundingAmount")) ?? 0n;
+    payableAmt = parseCentsBigInt(getFirstText(monBlock, "PayableAmount"));
+
+    const lineTag = rootLocal === "CreditNote" ? "CreditNoteLine" : "InvoiceLine";
+    for (const lb of getBlocks(rawXml, lineTag)) {
+      const c = parseCentsBigInt(getFirstText(lb, "LineExtensionAmount"));
+      if (c !== null) lineSums.push(c);
+    }
+  } else {
+    const gBlock = getBlocks(rawXml, "GuidelineSpecifiedDocumentContextParameter")[0] || "";
+    specId = getFirstText(gBlock, "ID");
+    const hdr = getBlocks(rawXml, "ExchangedDocument")[0] || "";
+    invId = getFirstText(hdr, "ID");
+    typeCode = getFirstText(hdr, "TypeCode");
+    issueDate = getFirstText(hdr, "DateTimeString");
+
+    const agr = getBlocks(rawXml, "ApplicableHeaderTradeAgreement")[0] || "";
+    buyerRef = getFirstText(agr, "BuyerReference");
+    const sup = getBlocks(agr, "SellerTradeParty")[0] || "";
+    sellerName = getFirstText(sup, "Name");
+    for (const tr of getBlocks(sup, "SpecifiedTaxRegistration")) {
+      const tid = getFirstText(tr, "ID");
+      if (tid) {
+        sellerVat = tid;
+        break;
+      }
+    }
+    sellerCountry = getFirstText(getBlocks(sup, "PostalTradeAddress")[0] || "", "CountryID");
+    const sc = getBlocks(sup, "DefinedTradeContact")[0] || "";
+    sellerContactName = getFirstText(sc, "PersonName") || getFirstText(sc, "DepartmentName");
+    sellerContactPhone = getFirstText(
+      getBlocks(sc, "TelephoneUniversalCommunication")[0] || "",
+      "CompleteNumber"
+    );
+    sellerContactEmail = getFirstText(
+      getBlocks(sc, "EmailURIUniversalCommunication")[0] || "",
+      "URIID"
+    );
+
+    const cus = getBlocks(agr, "BuyerTradeParty")[0] || "";
+    buyerName = getFirstText(cus, "Name");
+    buyerCountry = getFirstText(getBlocks(cus, "PostalTradeAddress")[0] || "", "CountryID");
+
+    const set = getBlocks(rawXml, "ApplicableHeaderTradeSettlement")[0] || "";
+    currency = getFirstText(set, "InvoiceCurrencyCode");
+    const pm = getBlocks(set, "SpecifiedTradeSettlementPaymentMeans")[0] || "";
+    paymentCode = getFirstText(pm, "TypeCode");
+    iban = getFirstText(getBlocks(pm, "PayeePartyCreditorFinancialAccount")[0] || "", "IBANID");
+
+    const sum = getBlocks(set, "SpecifiedTradeSettlementHeaderMonetarySummation")[0] || "";
+    lineExtTotal = parseCentsBigInt(getFirstText(sum, "LineTotalAmount"));
+    allowanceTotal = parseCentsBigInt(getFirstText(sum, "AllowanceTotalAmount")) ?? 0n;
+    chargeTotal = parseCentsBigInt(getFirstText(sum, "ChargeTotalAmount")) ?? 0n;
+    taxExclTotal = parseCentsBigInt(getFirstText(sum, "TaxBasisTotalAmount"));
+    taxTotalAmt = parseCentsBigInt(getFirstText(sum, "TaxTotalAmount"));
+    taxInclTotal = parseCentsBigInt(getFirstText(sum, "GrandTotalAmount"));
+    prepaidAmt = parseCentsBigInt(getFirstText(sum, "TotalPrepaidAmount")) ?? 0n;
+    roundingAmt = parseCentsBigInt(getFirstText(sum, "RoundingAmount")) ?? 0n;
+    payableAmt = parseCentsBigInt(getFirstText(sum, "DuePayableAmount"));
+
+    for (const lb of getBlocks(rawXml, "IncludedSupplyChainTradeLineItem")) {
+      const c = parseCentsBigInt(getFirstText(lb, "LineTotalAmount"));
+      if (c !== null) lineSums.push(c);
+    }
+  }
+
+  const effectiveProfile =
+    profile === "auto"
+      ? specId.toLowerCase().includes("xrechnung") || sellerCountry === "DE"
+        ? "xrechnung-3.0"
+        : "en16931"
+      : profile;
+
+  // EN 16931 Core Business Rules
+  if (!invId)
+    add("BR-02", "ERROR", "BT-1", "Missing invoice number", "Invoice number (BT-1) is mandatory.", "Populate BT-1 invoice ID.");
+  if (!issueDate)
+    add("BR-03", "ERROR", "BT-2", "Missing invoice issue date", "Invoice issue date (BT-2) is mandatory.", "Populate BT-2 issue date (YYYY-MM-DD / YYYYMMDD).");
+  if (!typeCode)
+    add("BR-04", "ERROR", "BT-3", "Missing invoice type code", "Invoice type code (BT-3) is mandatory.", "Use 380 (Commercial Invoice) or 381 (Credit Note).");
+  if (!/^[A-Z]{3}$/.test(currency))
+    add("BR-05", "ERROR", "BT-5", "Invalid or missing currency code", `Currency '${currency || "(empty)"}' is not a valid ISO 4217 code.`, "Set BT-5 to EUR or valid ISO 4217 code.");
+  if (!sellerName)
+    add("BR-06", "ERROR", "BT-27", "Missing seller name", "Seller legal name (BT-27) is mandatory.", "Populate seller legal name.");
+  if (!buyerName)
+    add("BR-07", "ERROR", "BT-44", "Missing buyer name", "Buyer legal name (BT-44) is mandatory.", "Populate buyer legal name.");
+  if (!/^[A-Z]{2}$/.test(sellerCountry))
+    add("BR-09", "ERROR", "BT-40", "Missing seller country code", "Seller country code (BT-40) must be ISO 3166-1 alpha-2.", "Set seller country code (e.g., DE).");
+  if (!/^[A-Z]{2}$/.test(buyerCountry))
+    add("BR-11", "ERROR", "BT-55", "Missing buyer country code", "Buyer country code (BT-55) must be ISO 3166-1 alpha-2.", "Set buyer country code (e.g., DE).");
+  if (!lineSums.length)
+    add("BR-16", "ERROR", "BG-25", "No invoice lines found", "At least one invoice line (BG-25) is required.", "Include at least one invoice line item.");
+
+  // Exact BigInt Cent Arithmetic Rules (BR-CO-10, BR-CO-13, BR-CO-15, BR-CO-16)
+  if (lineSums.length && lineExtTotal !== null) {
+    const sumLines = lineSums.reduce((a, b) => a + b, 0n);
+    if (absBigInt(sumLines - lineExtTotal) > 1n) {
+      add(
+        "BR-CO-10",
+        "ERROR",
+        "BT-106",
+        "Line total mismatch (BR-CO-10)",
+        `Sum of invoice lines (${formatCents(sumLines)}) != BT-106 (${formatCents(lineExtTotal)}).`,
+        "Recalculate BT-106 as exact sum of line net amounts."
+      );
+    }
+  }
+  if (lineExtTotal !== null && taxExclTotal !== null) {
+    const expectedTaxExcl = lineExtTotal - allowanceTotal + chargeTotal;
+    if (absBigInt(expectedTaxExcl - taxExclTotal) > 1n) {
+      add(
+        "BR-CO-13",
+        "ERROR",
+        "BT-109",
+        "Tax exclusive amount mismatch (BR-CO-13)",
+        `BT-106 (${formatCents(lineExtTotal)}) - BT-107 (${formatCents(allowanceTotal)}) + BT-108 (${formatCents(chargeTotal)}) != BT-109 (${formatCents(taxExclTotal)}).`,
+        "Ensure BT-109 equals BT-106 - AllowanceTotal + ChargeTotal."
+      );
+    }
+  }
+  if (taxExclTotal !== null && taxTotalAmt !== null && taxInclTotal !== null) {
+    const expectedIncl = taxExclTotal + taxTotalAmt;
+    if (absBigInt(expectedIncl - taxInclTotal) > 1n) {
+      add(
+        "BR-CO-15",
+        "ERROR",
+        "BT-112",
+        "Tax inclusive total mismatch (BR-CO-15)",
+        `BT-109 (${formatCents(taxExclTotal)}) + BT-110 (${formatCents(taxTotalAmt)}) != BT-112 (${formatCents(taxInclTotal)}).`,
+        "Ensure BT-112 (TaxInclusiveAmount / GrandTotalAmount) equals BT-109 + BT-110."
+      );
+    }
+  }
+  if (taxInclTotal !== null && payableAmt !== null) {
+    const expectedPayable = taxInclTotal - prepaidAmt + roundingAmt;
+    if (absBigInt(expectedPayable - payableAmt) > 1n) {
+      add(
+        "BR-CO-16",
+        "ERROR",
+        "BT-115",
+        "Payable amount mismatch (BR-CO-16)",
+        `BT-112 (${formatCents(taxInclTotal)}) - BT-113 (${formatCents(prepaidAmt)}) + BT-114 (${formatCents(roundingAmt)}) != BT-115 (${formatCents(payableAmt)}).`,
+        "Ensure BT-115 (PayableAmount / DuePayableAmount) equals BT-112 - Prepaid + Rounding."
+      );
+    }
+  }
+  if (iban && !validateIban(iban)) {
+    add(
+      "IBAN-MOD97",
+      "ERROR",
+      "BT-84",
+      "Invalid IBAN checksum",
+      `IBAN '${iban}' failed ISO 13616 Mod-97 check.`,
+      "Fix the seller payment IBAN (BT-84)."
+    );
+  }
+
+  // German XRechnung 3.0.2 Rules
+  if (effectiveProfile === "xrechnung-3.0") {
+    if (!buyerRef) {
+      add(
+        "BR-DE-15",
+        "ERROR",
+        "BT-10",
+        "Missing BuyerReference / Leitweg-ID",
+        "XRechnung requires BT-10 BuyerReference (Leitweg-ID for B2G or buyer reference for B2B).",
+        "Populate BT-10 BuyerReference."
+      );
+    } else {
+      const lw = validateLeitwegId(buyerRef);
+      if (lw.looksLikeLeitweg && !lw.valid) {
+        add(
+          "BR-DE-15-CHECKSUM",
+          "ERROR",
+          "BT-10",
+          "Invalid Leitweg-ID Mod-97 check digit",
+          `Leitweg-ID '${buyerRef}' has check digit '${lw.provided}', expected '${lw.expected}'.`,
+          `Replace the last two digits with '${lw.expected}'.`
+        );
+      }
+    }
+    if (!paymentCode) {
+      add(
+        "BR-DE-1",
+        "ERROR",
+        "BG-16",
+        "Missing payment instructions (BR-DE-1)",
+        "XRechnung requires payment instructions (BG-16 PaymentMeans).",
+        "Provide PaymentMeansCode (e.g., 58 SEPA) and seller IBAN (BT-84)."
+      );
+    } else if (SEPA_PAYMENT_CODES.has(paymentCode) && !iban) {
+      add(
+        "BR-DE-1",
+        "ERROR",
+        "BT-84",
+        "Missing IBAN for SEPA payment",
+        `PaymentMeansCode ${paymentCode} requires an IBAN (BT-84).`,
+        "Provide seller IBAN in PayeeFinancialAccount/ID."
+      );
+    }
+    if (!sellerContactName || !sellerContactPhone || !sellerContactEmail) {
+      add(
+        "BR-DE-2",
+        "ERROR",
+        "BG-6",
+        "Incomplete seller contact (BR-DE-2)",
+        "XRechnung requires seller contact name (BT-41), telephone (BT-42), AND email (BT-43).",
+        "Populate Contact Name, Telephone, and ElectronicMail on the seller party."
+      );
+    }
+    if (typeCode && !ALLOWED_TYPE_CODES.has(typeCode)) {
+      add(
+        "BR-DE-17",
+        "ERROR",
+        "BT-3",
+        "Unsupported XRechnung invoice type code",
+        `TypeCode '${typeCode}' is outside the allowed XRechnung 3.0.2 set.`,
+        "Use 380, 381, 384, 389, 326, 875, 876, or 877."
+      );
+    }
+    if (!sellerVat) {
+      add(
+        "BR-DE-16",
+        "ERROR",
+        "BT-31",
+        "Missing seller VAT ID / tax registration (BR-DE-16)",
+        "XRechnung requires seller VAT ID (BT-31) or tax number (BT-32) inside PartyTaxScheme / SpecifiedTaxRegistration.",
+        "Add seller USt-IdNr. (BT-31) or Steuernummer (BT-32) under PartyTaxScheme (not PartyLegalEntity)."
+      );
+    }
+    if (specId && specId !== XRECHNUNG_3_0_SPEC_ID && !specId.includes("en16931")) {
+      add(
+        "BR-DE-21",
+        "WARNING",
+        "BT-24",
+        "Non-standard CustomizationID",
+        `Found '${specId}'; XRechnung 3.0.2 expects '${XRECHNUNG_3_0_SPEC_ID}'.`,
+        "Update BT-24 CustomizationID for XRechnung 3.0.2."
+      );
+    }
+  }
+
+  return finalize(fileLabel, syntax, effectiveProfile, findings, {
+    invoiceId: invId,
+    issueDate,
+    currency,
+    sellerName,
+    buyerName,
+    payableAmount: formatCents(payableAmt),
+  });
+}
+
+function finalize(fileLabel, syntax, profile, findings, summary = {}) {
+  const errors = findings.filter((f) => f.severity === "ERROR").length;
+  const warnings = findings.filter((f) => f.severity === "WARNING").length;
+  return {
+    file: fileLabel,
+    valid: errors === 0,
+    syntax,
+    profile,
+    errors,
+    warnings,
+    summary,
+    findings,
+  };
+}
+
+export function validateFile(filePath, { profile = "auto" } = {}) {
+  const buf = fs.readFileSync(filePath);
+  const isPdf =
+    filePath.toLowerCase().endsWith(".pdf") || buf.subarray(0, 5).toString("latin1") === "%PDF-";
+  if (isPdf) {
+    const embedded = extractXmlFromPdfBuffer(buf);
+    if (!embedded) {
+      return finalize(filePath, "PDF (No Embedded XML)", profile, [
+        {
+          rule_id: "ZUGFERD-PDF-NO-XML",
+          severity: "ERROR",
+          bt: "PDF/A-3",
+          title: "No embedded ZUGFeRD / Factur-X XML found in PDF",
+          message: "PDF does not contain a readable FlateDecode or uncompressed EN 16931 XML attachment.",
+          remediation: "Re-export as ZUGFeRD 2.x / Factur-X PDF/A-3 with embedded factur-x.xml.",
+        },
+      ]);
+    }
+    const res = validateXmlBuffer(embedded, { fileLabel: filePath, profile });
+    res.syntax = `ZUGFeRD/Factur-X PDF (${res.syntax})`;
+    return res;
+  }
+  return validateXmlBuffer(buf, { fileLabel: filePath, profile });
+}
+
+export function collectTargetFiles(targets, { recursive = false } = {}) {
+  const out = [];
+  const walk = (p) => {
+    const st = fs.statSync(p);
+    if (st.isFile()) {
+      out.push(p);
+    } else if (st.isDirectory()) {
+      for (const entry of fs.readdirSync(p, { withFileTypes: true })) {
+        const full = path.join(p, entry.name);
+        if (entry.isDirectory()) {
+          if (recursive) walk(full);
+        } else if (entry.isFile() && /\.(xml|pdf)$/i.test(entry.name)) {
+          out.push(full);
+        }
+      }
+    }
+  };
+  for (const t of targets) walk(t);
+  return out.sort();
+}
+
+export function toSarif(results) {
+  const rulesMap = new Map();
+  const sarifResults = [];
+  for (const r of results) {
+    for (const f of r.findings) {
+      if (!rulesMap.has(f.rule_id)) {
+        rulesMap.set(f.rule_id, {
+          id: f.rule_id,
+          shortDescription: { text: f.title },
+          helpUri: RULE_DOCS_URL,
+          defaultConfiguration: { level: f.severity === "ERROR" ? "error" : "warning" },
+        });
+      }
+      sarifResults.push({
+        ruleId: f.rule_id,
+        level: f.severity === "ERROR" ? "error" : "warning",
+        message: { text: `[${f.bt}] ${f.message} — Fix: ${f.remediation}` },
+        locations: [
+          {
+            physicalLocation: {
+              artifactLocation: { uri: r.file.replace(/\\/g, "/") },
+              region: { startLine: 1 },
+            },
+          },
+        ],
+      });
+    }
+  }
+  return {
+    $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+    version: "2.1.0",
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: "xrechnung-cli",
+            version: VERSION,
+            informationUri: "https://github.com/Liebreich-Software/xrechnung-cli",
+            rules: [...rulesMap.values()],
+          },
+        },
+        results: sarifResults,
+      },
+    ],
+  };
+}
+
+function xmlEsc(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function toJunitXml(results) {
+  const total = results.length;
+  const failures = results.filter((r) => !r.valid).length;
+  const cases = results
+    .map((r) => {
+      const errs = r.findings.filter((f) => f.severity === "ERROR");
+      if (!errs.length) {
+        return `  <testcase classname="xrechnung-cli.${xmlEsc(r.profile)}" name="${xmlEsc(r.file)}" />`;
+      }
+      const msg = errs.map((e) => `${e.rule_id} (${e.bt}): ${e.message}`).join(" | ");
+      const body = errs
+        .map((e) => `[${e.rule_id}] ${e.bt} ${e.title}: ${e.message}\nFix: ${e.remediation}`)
+        .join("\n\n");
+      return (
+        `  <testcase classname="xrechnung-cli.${xmlEsc(r.profile)}" name="${xmlEsc(r.file)}">\n` +
+        `    <failure message="${xmlEsc(msg)}" type="EN16931ValidationError">${xmlEsc(body)}</failure>\n` +
+        `  </testcase>`
+      );
+    })
+    .join("\n");
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<testsuite name="xrechnung-cli" tests="${total}" failures="${failures}">\n` +
+    `${cases}\n` +
+    `</testsuite>\n`
+  );
+}
+
+export function runCli(argv = process.argv.slice(2)) {
+  const targets = [];
+  let profile = "auto";
+  let format = "text";
+  let lang = "de";
+  let recursive = false;
+  let failOnWarning = false;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a === "-h" || a === "--help") {
+      console.log(
+        `xrechnung-cli v${VERSION} — 100% Zero-Egress EN 16931 / XRechnung 3.0.2 / ZUGFeRD 2.3 Validator\n\n` +
+          `Usage:\n  npx xrechnung-cli [options] <file-or-dir...>\n\n` +
+          `Options:\n` +
+          `  --profile <auto|xrechnung-3.0|en16931>  Validation profile (default: auto)\n` +
+          `  --format <text|json|sarif|junit>        Output format (default: text)\n` +
+          `  --lang <de|en>                          Hint language (default: de)\n` +
+          `  -r, --recursive                         Recursively scan directories for .xml/.pdf\n` +
+          `  --fail-on-warning                       Exit 1 when WARNING rules trigger\n` +
+          `  -v, --version                           Show version\n`
+      );
+      return 0;
+    }
+    if (a === "-v" || a === "--version") {
+      console.log(VERSION);
+      return 0;
+    }
+    if (a === "-r" || a === "--recursive") {
+      recursive = true;
+    } else if (a === "--fail-on-warning") {
+      failOnWarning = true;
+    } else if (a === "--profile" && argv[i + 1]) {
+      profile = argv[++i];
+    } else if (a === "--format" && argv[i + 1]) {
+      format = argv[++i];
+    } else if (a === "--lang" && argv[i + 1]) {
+      lang = argv[++i];
+    } else if (!a.startsWith("-")) {
+      targets.push(a);
+    } else {
+      console.error(`Unknown option: ${a}`);
+      return 2;
+    }
+  }
+
+  if (!targets.length) {
+    console.error("Usage: xrechnung-cli [options] <invoice.xml|zugferd.pdf|dir>");
+    return 2;
+  }
+
+  let files;
+  try {
+    files = collectTargetFiles(targets, { recursive });
+  } catch (err) {
+    console.error(`Error reading input path: ${err.message}`);
+    return 2;
+  }
+
+  if (!files.length) {
+    console.error("No .xml or .pdf invoice files found.");
+    return 2;
+  }
+
+  const results = files.map((f) => validateFile(f, { profile }));
+  const totalErrors = results.reduce((s, r) => s + r.errors, 0);
+  const totalWarnings = results.reduce((s, r) => s + r.warnings, 0);
+  const passed = totalErrors === 0 && (!failOnWarning || totalWarnings === 0);
+
+  if (format === "json") {
+    console.log(
+      JSON.stringify(
+        {
+          tool: "xrechnung-cli",
+          version: VERSION,
+          zero_egress: true,
+          files_checked: results.length,
+          valid: passed,
+          total_errors: totalErrors,
+          total_warnings: totalWarnings,
+          results,
+          ...(totalErrors > 0
+            ? { help_docs: RULE_DOCS_URL, export_rescue: lang === "en" ? FIX_PACK_HINT_EN : FIX_PACK_HINT_DE }
+            : {}),
+        },
+        null,
+        2
+      )
+    );
+  } else if (format === "sarif") {
+    console.log(JSON.stringify(toSarif(results), null, 2));
+  } else if (format === "junit") {
+    process.stdout.write(toJunitXml(results));
+  } else {
+    for (const r of results) {
+      const icon = r.valid ? "PASS" : "FAIL";
+      console.log(
+        `[${icon}] ${r.file} | ${r.syntax} | profile=${r.profile} | errors=${r.errors} warnings=${r.warnings}`
+      );
+      for (const f of r.findings) {
+        console.log(`  - [${f.severity}] ${f.rule_id} (${f.bt}): ${f.message}`);
+        console.log(`    Fix: ${f.remediation}`);
+      }
+    }
+    if (totalErrors > 0) {
+      console.log(`\nRule Docs: ${RULE_DOCS_URL}`);
+      console.log(lang === "en" ? FIX_PACK_HINT_EN : FIX_PACK_HINT_DE);
+    }
+  }
+
+  return passed ? 0 : 1;
+}
+
+const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirect) {
+  process.exitCode = runCli();
+}

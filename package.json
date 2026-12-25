@@ -1,0 +1,61 @@
+{
+  "name": "xrechnung-cli",
+  "version": "1.0.0",
+  "description": "100% zero-egress, zero-dependency CLI validator for German XRechnung 3.0.2 (UBL/CII), ZUGFeRD 2.3 / Factur-X PDFs, and EU EN 16931 e-invoices (01.01.2027 mandate ready) with BigInt cent math, SARIF 2.1.0 & JUnit XML CI reports.",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "Liebreich Software",
+    "url": "https://liebreichsoftware.com"
+  },
+  "homepage": "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Liebreich-Software/xrechnung-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Liebreich-Software/xrechnung-cli/issues"
+  },
+  "bin": {
+    "xrechnung-cli": "./bin/xrechnung-cli.mjs",
+    "xrechnung-check": "./bin/xrechnung-cli.mjs"
+  },
+  "exports": {
+    ".": "./bin/xrechnung-cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/cli.test.mjs"
+  },
+  "keywords": [
+    "xrechnung",
+    "xrechnung-3",
+    "xrechnung-validator",
+    "zugferd",
+    "factur-x",
+    "en16931",
+    "e-rechnung",
+    "e-rechnung-2027",
+    "einvoice",
+    "e-invoicing",
+    "kosit",
+    "peppol",
+    "ubl",
+    "cii",
+    "leitweg-id",
+    "gobd",
+    "datev",
+    "sarif",
+    "junit",
+    "ci-cd",
+    "zero-egress",
+    "cli"
+  ]
+}
