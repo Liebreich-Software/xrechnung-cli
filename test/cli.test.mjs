@@ -231,4 +231,97 @@ test("Cheater-RED: contextual error-code URL mapping covers all 8 live error rou
     assert.match(hint, /§ 19 UStG/);
     assert.ok(!/offiziell\w*\s+kosit|official\s+kosit|zzgl|\bnetto\b/i.test(hint));
   }
+  assert.equal(resolveRuleDocUrl("BR-S-08"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-s-08/");
+  assert.equal(resolveRuleDocUrl("BR-CO-17"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-17/");
+});
+
+test("Cheater-RED: exact 1-cent BR-CO-10/13/15/16, BR-S-08 (BG-20/BG-21), BR-CO-17/BR-S-09 & zero-PII --erp-ticket", () => {
+  const mkInv = ({ id, seller, linesXml, acXml = "", bt106, bt107 = "", bt109, bt116, bt117 = "7.51", bt112, bt115 }) => `<?xml version="1.0" encoding="UTF-8"?>
+<ubl:Invoice xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+  xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID>
+  <cbc:ID>${id}</cbc:ID>
+  <cbc:IssueDate>2026-12-26</cbc:IssueDate>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+  <cbc:BuyerReference>991-12345-73</cbc:BuyerReference>
+  <cac:AccountingSupplierParty><cac:Party>
+    <cac:PostalAddress><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    <cac:PartyTaxScheme><cbc:CompanyID>DE999999999</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>
+    <cac:PartyLegalEntity><cbc:RegistrationName>${seller}</cbc:RegistrationName></cac:PartyLegalEntity>
+    <cac:Contact><cbc:Name>Support</cbc:Name><cbc:Telephone>+49 30 000000</cbc:Telephone><cbc:ElectronicMail>secret-person@private-corp.example</cbc:ElectronicMail></cac:Contact>
+  </cac:Party></cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty><cac:Party>
+    <cac:PostalAddress><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    <cac:PartyLegalEntity><cbc:RegistrationName>Secret Buyer AG</cbc:RegistrationName></cac:PartyLegalEntity>
+  </cac:Party></cac:AccountingCustomerParty>
+  <cac:PaymentMeans><cbc:PaymentMeansCode>58</cbc:PaymentMeansCode><cac:PayeeFinancialAccount><cbc:ID>DE89370400440532013000</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans>
+  ${acXml}
+  <cac:TaxTotal><cbc:TaxAmount currencyID="EUR">${bt117}</cbc:TaxAmount>
+    <cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">${bt116}</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">${bt117}</cbc:TaxAmount>
+      <cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="EUR">${bt106}</cbc:LineExtensionAmount>
+    ${bt107 ? `<cbc:AllowanceTotalAmount currencyID="EUR">${bt107}</cbc:AllowanceTotalAmount>` : ""}
+    <cbc:TaxExclusiveAmount currencyID="EUR">${bt109}</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">${bt112}</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="EUR">${bt115}</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  ${linesXml}
+</ubl:Invoice>`;
+  const mkLine = (idx, amt) => `<cac:InvoiceLine><cbc:ID>${idx}</cbc:ID><cbc:LineExtensionAmount currencyID="EUR">${amt}</cbc:LineExtensionAmount><cac:Item><cbc:Name>P${idx}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item></cac:InvoiceLine>`;
+  const linesFail = [mkLine(1, "6.68"), mkLine(2, "13.36"), mkLine(3, "24.79"), mkLine(4, "-4.49"), mkLine(5, "-0.81")].join("");
+  const linesPos = [mkLine(1, "6.68"), mkLine(2, "13.36"), mkLine(3, "24.79")].join("");
+  const acBg20 = `<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator><cbc:Amount currencyID="EUR">4.49</cbc:Amount><cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:AllowanceCharge><cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator><cbc:Amount currencyID="EUR">0.81</cbc:Amount><cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:AllowanceCharge>`;
+
+  // Exact 1-cent BR-CO-10 + BR-S-08
+  const r10 = validateXmlBuffer(Buffer.from(mkInv({ id: "INV-10", seller: "A", linesXml: linesFail, bt106: "39.54", bt109: "39.54", bt116: "39.54", bt112: "47.05", bt115: "47.05" })));
+  const ids10 = new Set(r10.findings.map((f) => f.rule_id));
+  assert.ok(ids10.has("BR-CO-10"));
+  assert.ok(ids10.has("BR-S-08"));
+
+  // Exact 1-cent BR-CO-13, BR-CO-15, BR-CO-16
+  const rCent = validateXmlBuffer(Buffer.from(mkInv({ id: "INV-C", seller: "A", linesXml: linesPos, acXml: acBg20, bt106: "44.83", bt107: "5.30", bt109: "39.54", bt116: "39.53", bt112: "47.04", bt115: "47.05" })));
+  const idsCent = new Set(rCent.findings.map((f) => f.rule_id));
+  assert.ok(idsCent.has("BR-CO-13"));
+  assert.ok(idsCent.has("BR-CO-15"));
+  assert.ok(idsCent.has("BR-CO-16"));
+
+  // BR-S-08 + cascading BR-CO-17 + BR-S-09
+  const r08 = validateXmlBuffer(Buffer.from(mkInv({ id: "INV-08", seller: "A", linesXml: linesPos, acXml: acBg20, bt106: "44.83", bt107: "5.30", bt109: "39.53", bt116: "44.83", bt112: "47.04", bt115: "47.04" })));
+  const ids08 = new Set(r08.findings.map((f) => f.rule_id));
+  assert.ok(ids08.has("BR-S-08"));
+  assert.ok(ids08.has("BR-CO-17"));
+  assert.ok(ids08.has("BR-S-09"));
+
+  // Option A & Option B corrected pass cleanly
+  assert.equal(validateXmlBuffer(Buffer.from(mkInv({ id: "OK-A", seller: "A", linesXml: linesPos, acXml: acBg20, bt106: "44.83", bt107: "5.30", bt109: "39.53", bt116: "39.53", bt112: "47.04", bt115: "47.04" }))).valid, true);
+  assert.equal(validateXmlBuffer(Buffer.from(mkInv({ id: "OK-B", seller: "A", linesXml: linesFail, bt106: "39.53", bt109: "39.53", bt116: "39.53", bt112: "47.04", bt115: "47.04" }))).valid, true);
+
+  // CLI --erp-ticket zero-PII check
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xrcli-ticket-"));
+  const fp = path.join(tmp, "confidential_customer_file.xml");
+  fs.writeFileSync(fp, mkInv({ id: "SECRET-INV-998877", seller: "Confidential Corp GmbH", linesXml: linesFail, bt106: "39.54", bt109: "39.54", bt116: "39.54", bt112: "47.05", bt115: "47.05" }));
+  const origLog = console.log;
+  const linesOut = [];
+  console.log = (...args) => linesOut.push(args.join(" "));
+  let rc;
+  try {
+    rc = runCli(["--erp-ticket", fp]);
+  } finally {
+    console.log = origLog;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  const out = linesOut.join("\n");
+  assert.equal(rc, 1);
+  assert.match(out, /BR-CO-10/);
+  assert.match(out, /BR-S-08/);
+  assert.match(out, /BR-CO-10-reproducer\.zip/);
+  assert.match(out, /code=BR-CO-10&src=erp-ticket#diagnose-ohne-rechnung/);
+  for (const secret of [tmp, "confidential_customer_file", "SECRET-INV-998877", "Confidential Corp GmbH", "Secret Buyer AG", "secret-person@private-corp.example", "DE89370400440532013000", "DE999999999", "39.53", "39.54", "47.05"]) {
+    assert.ok(!out.includes(secret), `--erp-ticket leaked forbidden token: ${secret}`);
+  }
 });
