@@ -11,6 +11,19 @@
 
 ## Quick Start (Zero Install)
 
+**Erst die Prüfkette testen (`cases/06_br_co_10` muss rot schlagen, korrigierte Datei grün), dann Ihren eigenen Export — lokal, 0 Upload:**
+
+```bash
+# Control test against public synthetic fixtures (CC0-1.0)
+git clone https://github.com/Liebreich-Software/xrechnung-3-0-2-erp-acceptance-tests.git
+npx -y github:Liebreich-Software/xrechnung-cli xrechnung-3-0-2-erp-acceptance-tests/cases/06_br_co_10/invalid.xml  # expected: Exit 1 (RED)
+npx -y github:Liebreich-Software/xrechnung-cli xrechnung-3-0-2-erp-acceptance-tests/cases/06_br_co_10/valid.xml    # expected: Exit 0 (GREEN)
+# Then run on your own anonymized export (100% local, 0 upload):
+npx -y github:Liebreich-Software/xrechnung-cli ./invoice.xml
+```
+
+Full 10-case acceptance suite: [`xrechnung-3-0-2-erp-acceptance-tests`](https://github.com/Liebreich-Software/xrechnung-3-0-2-erp-acceptance-tests) · Own variants still failing? [ERP-E-Rechnungs-Regressionstest (`390 €` Endpreis § 19 UStG)](https://liebreichsoftware.com/de/erp-erechnung-regressionstest/?src=erp-test).
+
 ```bash
 # Run directly via GitHub (works immediately on any Node 18+ machine)
 npx -y github:Liebreich-Software/xrechnung-cli ./invoice.xml
