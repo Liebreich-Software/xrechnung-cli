@@ -224,7 +224,9 @@ test("Cheater-RED: contextual error-code URL mapping covers all 8 live error rou
   assert.notEqual(resolveRuleDocUrl("BR-DE-15"), resolveRuleDocUrl("BR-DE-1"));
 
   for (const hint of [FIX_PACK_HINT_DE, FIX_PACK_HINT_EN]) {
-    assert.match(hint, /xrechnung-zugferd-pruefen\/#kosit-pro-panel/);
+    assert.match(hint, /xrechnung-zugferd-pruefen\/#kosit-bridge-title/);
+  assert.match(hint, /#diagnose-ohne-rechnung/);
+  assert.ok(!hint.includes("#kosit-pro-panel"));
     assert.match(hint, /\/de\/e-rechnung-48h-fix\//);
     assert.match(hint, /§ 19 UStG/);
     assert.ok(!/offiziell\w*\s+kosit|official\s+kosit|zzgl|\bnetto\b/i.test(hint));
