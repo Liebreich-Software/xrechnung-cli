@@ -186,3 +186,164 @@ test("Static Zero-Egress & strict CSP check on docs/ assets", () => {
   assert.ok(!/\sstyle="/i.test(html), "Zero inline style attributes");
   assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), "Zero inline script blocks");
 });
+
+function buildUblReproducer({
+  lineExt,
+  allowanceTotal = null,
+  taxExcl,
+  taxable,
+  taxAmt,
+  taxIncl,
+  headerAllowances = [],
+  lines,
+}) {
+  const acXml = headerAllowances
+    .map(
+      (amt) => `  <cac:AllowanceCharge>
+    <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+    <cbc:Amount currencyID="EUR">${amt}</cbc:Amount>
+    <cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory>
+  </cac:AllowanceCharge>`
+    )
+    .join("\n");
+  const linesXml = lines
+    .map(
+      ([id, qty, net, price]) => `  <cac:InvoiceLine>
+    <cbc:ID>${id}</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="H87">${qty}</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="EUR">${net}</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Musterartikel ${id}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="EUR">${price}</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>`
+    )
+    .join("\n");
+  const allowTag = allowanceTotal !== null ? `\n    <cbc:AllowanceTotalAmount currencyID="EUR">${allowanceTotal}</cbc:AllowanceTotalAmount>` : "";
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<ubl:Invoice xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+  xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID>
+  <cbc:ID>SYN-REPRO-001</cbc:ID>
+  <cbc:IssueDate>2026-12-26</cbc:IssueDate>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+  <cbc:BuyerReference>991-12345-73</cbc:BuyerReference>
+  <cac:AccountingSupplierParty><cac:Party>
+    <cac:PostalAddress><cbc:CityName>Berlin</cbc:CityName><cbc:PostalZone>10115</cbc:PostalZone><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    <cac:PartyTaxScheme><cbc:CompanyID>DE999999999</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>
+    <cac:PartyLegalEntity><cbc:RegistrationName>Muster Lieferant GmbH</cbc:RegistrationName></cac:PartyLegalEntity>
+    <cac:Contact><cbc:Name>Buchhaltung</cbc:Name><cbc:Telephone>+49 30 000000</cbc:Telephone><cbc:ElectronicMail>billing@example.de</cbc:ElectronicMail></cac:Contact>
+  </cac:Party></cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty><cac:Party>
+    <cac:PostalAddress><cbc:CityName>Hamburg</cbc:CityName><cbc:PostalZone>20095</cbc:PostalZone><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    <cac:PartyLegalEntity><cbc:RegistrationName>Muster Kunde GmbH</cbc:RegistrationName></cac:PartyLegalEntity>
+  </cac:Party></cac:AccountingCustomerParty>
+  <cac:PaymentMeans><cbc:PaymentMeansCode>58</cbc:PaymentMeansCode><cac:PayeeFinancialAccount><cbc:ID>DE89370400440532013000</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans>
+${acXml}
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="EUR">${taxAmt}</cbc:TaxAmount>
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="EUR">${taxable}</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="EUR">${taxAmt}</cbc:TaxAmount>
+      <cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="EUR">${lineExt}</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="EUR">${taxExcl}</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">${taxIncl}</cbc:TaxInclusiveAmount>${allowTag}
+    <cbc:PayableAmount currencyID="EUR">${taxIncl}</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+${linesXml}
+</ubl:Invoice>`;
+}
+
+test("Browser engine exact 0-cent BR-CO-10, BR-S-08, BR-CO-17 & BR-S-09 reproducer parity", () => {
+  const negLines = [
+    ["1", "1", "6.68", "6.68"],
+    ["2", "1", "13.36", "13.36"],
+    ["3", "1", "24.79", "24.79"],
+    ["4", "-1", "-4.49", "4.49"],
+    ["5", "-1", "-0.81", "0.81"],
+  ];
+  const posLines = [
+    ["1", "1", "6.68", "6.68"],
+    ["2", "1", "13.36", "13.36"],
+    ["3", "1", "24.79", "24.79"],
+  ];
+
+  // BR-CO-10 failing: 1-cent mismatch on BT-106 and Category 'S' BT-116 (39.54 vs 39.53)
+  const brco10Fail = engine.validateXmlString(
+    buildUblReproducer({ lineExt: "39.54", taxExcl: "39.54", taxable: "39.54", taxAmt: "7.51", taxIncl: "47.05", lines: negLines })
+  );
+  const brco10FailRules = new Set(brco10Fail.findings.map((f) => f.ruleId));
+  assert.equal(brco10Fail.valid, false);
+  assert.ok(brco10FailRules.has("BR-CO-10"), `Expected BR-CO-10, got ${[...brco10FailRules]}`);
+  assert.ok(brco10FailRules.has("BR-S-08"), `Expected exact 1-cent BR-S-08, got ${[...brco10FailRules]}`);
+  assert.equal(
+    brco10Fail.findings.find((f) => f.ruleId === "BR-S-08").docsUrl,
+    "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-s-08/"
+  );
+
+  // BR-CO-10 corrected (header allowances BG-20) -> 0 errors
+  const brco10FixA = engine.validateXmlString(
+    buildUblReproducer({
+      lineExt: "44.83",
+      allowanceTotal: "5.30",
+      taxExcl: "39.53",
+      taxable: "39.53",
+      taxAmt: "7.51",
+      taxIncl: "47.04",
+      headerAllowances: ["4.49", "0.81"],
+      lines: posLines,
+    })
+  );
+  assert.equal(brco10FixA.valid, true, JSON.stringify(brco10FixA.findings));
+
+  // BR-CO-10 corrected (negative quantity lines) -> 0 errors
+  const brco10FixB = engine.validateXmlString(
+    buildUblReproducer({ lineExt: "39.53", taxExcl: "39.53", taxable: "39.53", taxAmt: "7.51", taxIncl: "47.04", lines: negLines })
+  );
+  assert.equal(brco10FixB.valid, true, JSON.stringify(brco10FixB.findings));
+
+  // BR-S-08 failing: BT-116 ignores BG-20 allowances (44.83 vs 39.53) -> BR-S-08, BR-CO-17 & BR-S-09
+  const brs08Fail = engine.validateXmlString(
+    buildUblReproducer({
+      lineExt: "44.83",
+      allowanceTotal: "5.30",
+      taxExcl: "39.53",
+      taxable: "44.83",
+      taxAmt: "7.51",
+      taxIncl: "47.04",
+      headerAllowances: ["4.49", "0.81"],
+      lines: posLines,
+    })
+  );
+  const brs08FailRules = new Set(brs08Fail.findings.map((f) => f.ruleId));
+  assert.equal(brs08Fail.valid, false);
+  assert.ok(brs08FailRules.has("BR-S-08"), `Expected BR-S-08, got ${[...brs08FailRules]}`);
+  assert.ok(brs08FailRules.has("BR-CO-17"), `Expected BR-CO-17, got ${[...brs08FailRules]}`);
+  assert.ok(brs08FailRules.has("BR-S-09"), `Expected BR-S-09, got ${[...brs08FailRules]}`);
+  assert.equal(
+    brs08Fail.findings.find((f) => f.ruleId === "BR-CO-17").docsUrl,
+    "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-17/"
+  );
+
+  // Exact 1-cent BR-S-09 / BR-CO-17 drift (7.52 vs expected 7.51) MUST fail!
+  const oneCentVat = engine.validateXmlString(
+    buildUblReproducer({
+      lineExt: "44.83",
+      allowanceTotal: "5.30",
+      taxExcl: "39.53",
+      taxable: "39.53",
+      taxAmt: "7.52",
+      taxIncl: "47.05",
+      headerAllowances: ["4.49", "0.81"],
+      lines: posLines,
+    })
+  );
+  const oneCentVatRules = new Set(oneCentVat.findings.map((f) => f.ruleId));
+  assert.equal(oneCentVat.valid, false);
+  assert.ok(oneCentVatRules.has("BR-CO-17"), `Expected 1-cent BR-CO-17, got ${[...oneCentVatRules]}`);
+  assert.ok(oneCentVatRules.has("BR-S-09"), `Expected 1-cent BR-S-09, got ${[...oneCentVatRules]}`);
+});

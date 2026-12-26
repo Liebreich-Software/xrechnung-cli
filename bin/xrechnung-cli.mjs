@@ -11,7 +11,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.0.2";
 export const XRECHNUNG_3_0_SPEC_ID =
   "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
 export const ALLOWED_TYPE_CODES = new Set(["326", "380", "381", "384", "389", "875", "876", "877"]);

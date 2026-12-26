@@ -12,7 +12,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (inflateLib) {
   "use strict";
 
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.2";
   const MAX_XML_CHARS = 5 * 1024 * 1024;
   const MAX_XML_ELEMENTS = 60000;
   const MAX_XML_DEPTH = 64;
@@ -63,6 +63,9 @@
     "BR-CO-13": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
     "BR-CO-15": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
     "BR-CO-16": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+    "BR-S-08": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-s-08/",
+    "BR-S-09": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+    "BR-CO-17": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-17/",
     "ZUGFERD-PDF-NO-XML": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/zugferd-pdfa3-fehler/",
     "ZUGFERD-MINIMUM-UNSUPPORTED": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/zugferd-pdfa3-fehler/",
   });
@@ -107,9 +110,60 @@
     return `${neg ? "-" : ""}${whole}.${frac}`;
   }
 
-  function absBigInt(v) {
-    return v < 0n ? -v : v;
+  function parseDecimalScaled(raw) {
+    const s = String(raw ?? "").trim().replace(",", ".");
+    const m = /^([+-]?)(\d{1,18})(?:\.(\d{1,12}))?$/.exec(s);
+    if (!m) return null;
+    const neg = m[1] === "-";
+    const frac = m[3] || "";
+    const val = BigInt(m[2] + frac);
+    return { val: neg && val !== 0n ? -val : val, scale: frac.length };
   }
+
+  function addDecimals(a, b) {
+    if (a.scale === b.scale) return { val: a.val + b.val, scale: a.scale };
+    if (a.scale > b.scale) return { val: a.val + b.val * (10n ** BigInt(a.scale - b.scale)), scale: a.scale };
+    return { val: a.val * (10n ** BigInt(b.scale - a.scale)) + b.val, scale: b.scale };
+  }
+
+  function subDecimals(a, b) {
+    return addDecimals(a, { val: -b.val, scale: b.scale });
+  }
+
+  function mulDecimals(a, b) {
+    return { val: a.val * b.val, scale: a.scale + b.scale };
+  }
+
+  function roundToCentsModes(d) {
+    if (d.scale <= 2) {
+      const c = d.val * (10n ** BigInt(2 - d.scale));
+      return { halfUp: c, halfEven: c };
+    }
+    const factor = 10n ** BigInt(d.scale - 2);
+    const neg = d.val < 0n;
+    const absVal = neg ? -d.val : d.val;
+    const q = absVal / factor;
+    const r = absVal % factor;
+    const twiceR = r * 2n;
+    let hu = q;
+    let he = q;
+    if (twiceR > factor) {
+      hu = q + 1n;
+      he = q + 1n;
+    } else if (twiceR === factor) {
+      hu = q + 1n;
+      he = q % 2n === 1n ? q + 1n : q;
+    }
+    return { halfUp: neg ? -hu : hu, halfEven: neg ? -he : he };
+  }
+
+  function normRateKey(raw) {
+    const d = parseDecimalScaled(raw);
+    if (!d) return null;
+    return String(roundToCentsModes(d).halfUp);
+  }
+
+  const ZERO_DEC = { val: 0n, scale: 2 };
 
   // --- German & EU Checksums ---
   function mod97(digits) {
@@ -530,37 +584,67 @@
 
     let docAllow = 0n;
     let docCharge = 0n;
+    const docAllowanceCharges = [];
     for (const ac of children(root, "AllowanceCharge")) {
       const ind = txt(child(ac, "ChargeIndicator")).toLowerCase();
-      const amt = parseCents(txt(child(ac, "Amount")));
+      const amtRaw = txt(child(ac, "Amount"));
+      const amt = parseCents(amtRaw);
+      const amtDec = parseDecimalScaled(amtRaw);
       if (amt !== null) {
-        if (ind === "true") docCharge += amt;
-        else if (ind === "false") docAllow += amt;
+        if (ind === "true" || ind === "1") docCharge += amt;
+        else if (ind === "false" || ind === "0") docAllow += amt;
+      }
+      if (ind === "true" || ind === "1" || ind === "false" || ind === "0") {
+        const tc = child(ac, "TaxCategory");
+        docAllowanceCharges.push({
+          isCharge: ind === "true" || ind === "1",
+          cat: txt(child(tc, "ID")).toUpperCase(),
+          rateKey: normRateKey(txt(child(tc, "Percent"))),
+          amt: amtDec,
+        });
       }
     }
 
     const lineNodes = children(root, lineTag);
     const lineAmounts = [];
+    const lineVatItems = [];
     for (const ln of lineNodes) {
-      const amt = parseCents(txt(child(ln, "LineExtensionAmount")));
-      if (amt !== null) lineAmounts.push(amt);
+      const amtRaw = txt(child(ln, "LineExtensionAmount"));
+      const amtDec = parseDecimalScaled(amtRaw);
+      if (amtDec !== null) lineAmounts.push(roundToCentsModes(amtDec).halfUp);
+      const ctc = findPath(ln, ["Item", "ClassifiedTaxCategory"]);
+      lineVatItems.push({
+        cat: txt(child(ctc, "ID")).toUpperCase(),
+        rateKey: normRateKey(txt(child(ctc, "Percent"))),
+        amt: amtDec,
+      });
     }
 
-    const taxTotalNode = child(root, "TaxTotal");
+    const taxTotalNodes = children(root, "TaxTotal");
+    const taxTotalNode = taxTotalNodes[0] || null;
     const taxTotalAmt = parseCents(txt(child(taxTotalNode, "TaxAmount")));
     const vatBreakdowns = [];
-    for (const sub of children(taxTotalNode, "TaxSubtotal")) {
-      const cat = child(sub, "TaxCategory");
-      const rateRaw = txt(child(cat, "Percent"));
-      vatBreakdowns.push({
-        category: txt(child(cat, "ID")).toUpperCase(),
-        rateRaw,
-        rateScaled: parseRateScaled(rateRaw),
-        taxable: parseCents(txt(child(sub, "TaxableAmount"))),
-        taxAmount: parseCents(txt(child(sub, "TaxAmount"))),
-        exemptionReason: txt(child(cat, "TaxExemptionReason")),
-        exemptionCode: txt(child(cat, "TaxExemptionReasonCode")),
-      });
+    for (const tt of taxTotalNodes) {
+      for (const sub of children(tt, "TaxSubtotal")) {
+        const cat = child(sub, "TaxCategory");
+        const rateRaw = txt(child(cat, "Percent"));
+        const rateDec = parseDecimalScaled(rateRaw);
+        const taxableRaw = txt(child(sub, "TaxableAmount"));
+        const taxAmtRaw = txt(child(sub, "TaxAmount"));
+        vatBreakdowns.push({
+          category: txt(child(cat, "ID")).toUpperCase(),
+          rateRaw,
+          rateScaled: parseRateScaled(rateRaw),
+          rateDec,
+          rateKey: rateDec ? String(roundToCentsModes(rateDec).halfUp) : null,
+          taxable: parseCents(taxableRaw),
+          taxableDec: parseDecimalScaled(taxableRaw),
+          taxAmount: parseCents(taxAmtRaw),
+          taxDec: parseDecimalScaled(taxAmtRaw),
+          exemptionReason: txt(child(cat, "TaxExemptionReason")),
+          exemptionCode: txt(child(cat, "TaxExemptionReasonCode")),
+        });
+      }
     }
 
     const mon = child(root, "LegalMonetaryTotal");
@@ -591,6 +675,8 @@
       payeeIban: iban,
       lineCount: lineNodes.length,
       lineAmounts,
+      lineVatItems,
+      docAllowanceCharges,
       computedDocAllowances: docAllow,
       computedDocCharges: docCharge,
       vatBreakdowns,
@@ -635,33 +721,59 @@
 
     let docAllow = 0n;
     let docCharge = 0n;
+    const docAllowanceCharges = [];
     for (const ac of children(set, "SpecifiedTradeAllowanceCharge")) {
       const ind = txt(findPath(ac, ["ChargeIndicator", "Indicator"])).toLowerCase();
-      const amt = parseCents(txt(child(ac, "ActualAmount")));
+      const amtRaw = txt(child(ac, "ActualAmount"));
+      const amt = parseCents(amtRaw);
+      const amtDec = parseDecimalScaled(amtRaw);
       if (amt !== null) {
-        if (ind === "true") docCharge += amt;
-        else if (ind === "false") docAllow += amt;
+        if (ind === "true" || ind === "1") docCharge += amt;
+        else if (ind === "false" || ind === "0") docAllow += amt;
+      }
+      if (ind === "true" || ind === "1" || ind === "false" || ind === "0") {
+        const tt = child(ac, "CategoryTradeTax");
+        docAllowanceCharges.push({
+          isCharge: ind === "true" || ind === "1",
+          cat: txt(child(tt, "CategoryCode")).toUpperCase(),
+          rateKey: normRateKey(txt(child(tt, "RateApplicablePercent"))),
+          amt: amtDec,
+        });
       }
     }
 
     const lineNodes = children(tx, "IncludedSupplyChainTradeLineItem");
     const lineAmounts = [];
+    const lineVatItems = [];
     for (const ln of lineNodes) {
-      const amt = parseCents(
-        txt(findPath(ln, ["SpecifiedLineTradeSettlement", "SpecifiedTradeSettlementLineMonetarySummation", "LineTotalAmount"]))
-      );
-      if (amt !== null) lineAmounts.push(amt);
+      const lSet = child(ln, "SpecifiedLineTradeSettlement");
+      const amtRaw = txt(findPath(lSet, ["SpecifiedTradeSettlementLineMonetarySummation", "LineTotalAmount"]));
+      const amtDec = parseDecimalScaled(amtRaw);
+      if (amtDec !== null) lineAmounts.push(roundToCentsModes(amtDec).halfUp);
+      const lTax = child(lSet, "ApplicableTradeTax");
+      lineVatItems.push({
+        cat: txt(child(lTax, "CategoryCode")).toUpperCase(),
+        rateKey: normRateKey(txt(child(lTax, "RateApplicablePercent"))),
+        amt: amtDec,
+      });
     }
 
     const vatBreakdowns = [];
     for (const tax of children(set, "ApplicableTradeTax")) {
       const rateRaw = txt(child(tax, "RateApplicablePercent"));
+      const rateDec = parseDecimalScaled(rateRaw);
+      const taxableRaw = txt(child(tax, "BasisAmount"));
+      const taxAmtRaw = txt(child(tax, "CalculatedAmount"));
       vatBreakdowns.push({
         category: txt(child(tax, "CategoryCode")).toUpperCase(),
         rateRaw,
         rateScaled: parseRateScaled(rateRaw),
-        taxable: parseCents(txt(child(tax, "BasisAmount"))),
-        taxAmount: parseCents(txt(child(tax, "CalculatedAmount"))),
+        rateDec,
+        rateKey: rateDec ? String(roundToCentsModes(rateDec).halfUp) : null,
+        taxable: parseCents(taxableRaw),
+        taxableDec: parseDecimalScaled(taxableRaw),
+        taxAmount: parseCents(taxAmtRaw),
+        taxDec: parseDecimalScaled(taxAmtRaw),
         exemptionReason: txt(child(tax, "ExemptionReason")),
         exemptionCode: txt(child(tax, "ExemptionReasonCode")),
       });
@@ -695,6 +807,8 @@
       payeeIban: iban,
       lineCount: lineNodes.length,
       lineAmounts,
+      lineVatItems,
+      docAllowanceCharges,
       computedDocAllowances: docAllow,
       computedDocCharges: docCharge,
       vatBreakdowns,
@@ -910,12 +1024,17 @@
       }
     }
 
-    // VAT Breakdown + § 19 UStG Category E Rules
+    // VAT Breakdown + § 19 UStG Category E + Exact BG-23 Category 'S' Rules (parity with xrechnung-cli.mjs)
     if (data.vatBreakdowns.length) {
-      let taxableSum = 0n;
       let vatSum = 0n;
+      const sLinesComplete = data.lineVatItems.every((x) => x.cat !== "S" || (x.rateKey !== null && x.amt !== null));
+      const hasSLines = data.lineVatItems.some((x) => x.cat === "S");
+      const sAcComplete = data.docAllowanceCharges.every((x) => x.cat !== "S" || (x.rateKey !== null && x.amt !== null));
+      const sSubByRate = new Map();
+      let brCo17Fired = false;
+      let brS09Fired = false;
+
       for (const vb of data.vatBreakdowns) {
-        if (vb.taxable !== null) taxableSum += vb.taxable;
         if (vb.taxAmount !== null) vatSum += vb.taxAmount;
 
         if (vb.category === "E") {
@@ -928,16 +1047,51 @@
           if (!vb.exemptionReason && !vb.exemptionCode) {
             add("BR-E-10", "ERROR", "BT-120 / BT-121", "Steuerbefreiungsgrund für Kategorie E fehlt (§ 19 UStG)", "Kategorie 'E' verlangt TaxExemptionReason (BT-120) oder ExemptionReasonCode (BT-121).", "Ergänzen Sie z. B. 'Kein Ausweis von Umsatzsteuer, da Kleinunternehmer gemäß § 19 UStG'.");
           }
-        } else if (vb.taxable !== null && vb.rateScaled !== null && vb.taxAmount !== null) {
-          const expectedVat = computeVatCents(vb.taxable, vb.rateScaled);
-          if (absBigInt(vb.taxAmount - expectedVat) > 1n) {
-            add("BR-S-09", "ERROR", "BT-117", "USt.-Rechenfehler in Kategorie", `Kategorie '${vb.category}': Steuer ${formatCents(vb.taxAmount)} != ${formatCents(vb.taxable)} * ${vb.rateRaw}% (${formatCents(expectedVat)}).`, `Korrigieren Sie BT-117 auf ${formatCents(expectedVat)}.`, formatCents(expectedVat), formatCents(vb.taxAmount));
+        }
+
+        if (vb.rateKey === null || vb.taxableDec === null) continue;
+        if (vb.category === "S") {
+          const prev = sSubByRate.get(vb.rateKey) || ZERO_DEC;
+          sSubByRate.set(vb.rateKey, addDecimals(prev, vb.taxableDec));
+        }
+        if (vb.taxDec !== null && vb.rateDec !== null) {
+          const prod = mulDecimals(vb.taxableDec, vb.rateDec);
+          const div100 = { val: prod.val, scale: prod.scale + 2 };
+          const expModes = roundToCentsModes(div100);
+          const actCents = roundToCentsModes(vb.taxDec).halfUp;
+          if (actCents !== expModes.halfUp && actCents !== expModes.halfEven) {
+            if (!brCo17Fired) {
+              add("BR-CO-17", "ERROR", "BT-117", "USt.-Aufschlüsselung Steuerbetrag weicht ab (BR-CO-17)", `BT-117 (${formatCents(actCents)}) != gerundet BT-116 * BT-119 / 100 (${formatCents(expModes.halfUp)}).`, `Berechnen Sie BT-117 aus BT-116 und BT-119 exakt neu (${formatCents(expModes.halfUp)}).`, formatCents(expModes.halfUp), formatCents(actCents));
+              brCo17Fired = true;
+            }
+            if (vb.category === "S" && !brS09Fired) {
+              add("BR-S-09", "ERROR", "BT-117", "USt.-Rechenfehler in Kategorie 'S' (BR-S-09)", `Kategorie 'S': Steuer ${formatCents(actCents)} != ${formatCents(roundToCentsModes(vb.taxableDec).halfUp)} * ${vb.rateRaw}% (${formatCents(expModes.halfUp)}).`, `Korrigieren Sie BT-117 auf exakt ${formatCents(expModes.halfUp)}.`, formatCents(expModes.halfUp), formatCents(actCents));
+              brS09Fired = true;
+            }
           }
         }
       }
 
-      if (taxExcl !== null && absBigInt(taxableSum - taxExcl) > 1n) {
-        add("BR-S-08", "ERROR", "BT-116 / BT-109", "USt.-Aufschlüsselung stimmt nicht mit BT-109 überein", `Summe der Steuerbasen (${formatCents(taxableSum)}) != BT-109 (${formatCents(taxExcl)}).`, "Gleichen Sie die BG-23 Steuerbasen (BT-116) mit BT-109 ab.", formatCents(taxExcl), formatCents(taxableSum));
+      if (sSubByRate.size && hasSLines && sLinesComplete && sAcComplete) {
+        for (const [rateKey, actualBasis] of sSubByRate.entries()) {
+          let expectedBasis = ZERO_DEC;
+          for (const li of data.lineVatItems) {
+            if (li.cat === "S" && li.rateKey === rateKey && li.amt !== null) {
+              expectedBasis = addDecimals(expectedBasis, li.amt);
+            }
+          }
+          for (const ac of data.docAllowanceCharges) {
+            if (ac.cat === "S" && ac.rateKey === rateKey && ac.amt !== null) {
+              expectedBasis = ac.isCharge ? addDecimals(expectedBasis, ac.amt) : subDecimals(expectedBasis, ac.amt);
+            }
+          }
+          const expModes = roundToCentsModes(expectedBasis);
+          const actCents = roundToCentsModes(actualBasis).halfUp;
+          if (actCents !== expModes.halfUp && actCents !== expModes.halfEven) {
+            add("BR-S-08", "ERROR", "BT-116", "USt.-Steuerbasis Kategorie 'S' stimmt nicht (BR-S-08)", `Kategorie 'S' BT-116 (${formatCents(actCents)}) != Summe(BT-131) + BG-21 - BG-20 (${formatCents(expModes.halfUp)}).`, `Berücksichtigen Sie alle BG-20-Nachlässe und BG-21-Zuschläge der Kategorie 'S' in BT-116 (${formatCents(expModes.halfUp)}).`, formatCents(expModes.halfUp), formatCents(actCents));
+            break;
+          }
+        }
       }
       if (taxTot !== null && vatSum !== taxTot) {
         add("BR-CO-14", "ERROR", "BT-110", "Gesamtsteuer stimmt nicht mit BG-23 überein (BR-CO-14)", `BT-110 (${formatCents(taxTot)}) != Summe der Kategorie-Steuern (${formatCents(vatSum)}).`, `Setzen Sie BT-110 auf ${formatCents(vatSum)}.`, formatCents(vatSum), formatCents(taxTot));
