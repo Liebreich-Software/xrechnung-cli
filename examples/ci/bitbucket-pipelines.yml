@@ -1,0 +1,8 @@
+# Bitbucket Pipelines — Zero-Egress XRechnung 3.0.2 & EN 16931 Gate (01.01.2027)
+image: ghcr.io/liebreich-software/xrechnung-cli:latest
+pipelines:
+  default:
+    - step:
+        name: XRechnung 3.0.2 / EN 16931 Gate
+        script:
+          - xrechnung-cli -r --profile xrechnung-3.0 --format junit ./invoices/ > test-results/xrechnung-junit.xml

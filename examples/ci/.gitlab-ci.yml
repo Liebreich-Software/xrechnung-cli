@@ -1,0 +1,10 @@
+# GitLab CI/CD — Zero-Egress XRechnung 3.0.2 & EN 16931 Gate (01.01.2027)
+xrechnung_compliance_gate:
+  image: ghcr.io/liebreich-software/xrechnung-cli:latest
+  stage: test
+  script:
+    - xrechnung-cli -r --profile xrechnung-3.0 --format junit ./invoices/ > xrechnung-junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: xrechnung-junit.xml

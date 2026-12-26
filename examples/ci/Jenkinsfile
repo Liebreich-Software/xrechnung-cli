@@ -1,0 +1,12 @@
+// Jenkins Declarative Pipeline — Zero-Egress XRechnung 3.0.2 & EN 16931 Gate (01.01.2027)
+pipeline {
+  agent { docker { image 'ghcr.io/liebreich-software/xrechnung-cli:latest' } }
+  stages {
+    stage('XRechnung EN 16931 Gate') {
+      steps {
+        sh 'xrechnung-cli -r --profile xrechnung-3.0 --format junit ./invoices/ > xrechnung-junit.xml'
+      }
+      post { always { junit 'xrechnung-junit.xml' } }
+    }
+  }
+}

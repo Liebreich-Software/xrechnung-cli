@@ -1,0 +1,9 @@
+# Azure DevOps Pipelines — Zero-Egress XRechnung 3.0.2 & EN 16931 Gate (01.01.2027)
+trigger:
+  - main
+pool:
+  vmImage: ubuntu-latest
+container: ghcr.io/liebreich-software/xrechnung-cli:latest
+steps:
+  - script: xrechnung-cli -r --profile xrechnung-3.0 --format junit ./invoices/ > $(Build.ArtifactStagingDirectory)/xrechnung-junit.xml
+    displayName: 'XRechnung 3.0.2 / ZUGFeRD / EN 16931 Offline Gate'
