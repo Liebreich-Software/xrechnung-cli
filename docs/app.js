@@ -5,7 +5,7 @@
   if (!engine) return;
 
   const RESCUE_URL =
-    "https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390&src=ghpages-validator";
+    "https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=ghpages-validator";
 
   const DEMO_VALID_UBL = `<?xml version="1.0" encoding="UTF-8"?>
 <ubl:Invoice xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
