@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test test/cli.test.mjs
+      - run: node --test test/cli.test.mjs test/browser-engine.test.mjs
       - run: npm pack --dry-run
 
   publish:
@@ -46,14 +46,19 @@ jobs:
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish --access public --dry-run
+            exit 0
+          fi
           if [ -n "${NPM_TOKEN:-}" ]; then
             printf '%s\n' "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > "${RUNNER_TEMP}/.npmrc"
             export NPM_CONFIG_USERCONFIG="${RUNNER_TEMP}/.npmrc"
           else
             unset NPM_CONFIG_USERCONFIG NODE_AUTH_TOKEN || true
+            PKG_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' https://registry.npmjs.org/xrechnung-cli)"
+            if [ "${PKG_STATUS}" = "404" ]; then
+              echo "::error::npm package 'xrechnung-cli' does not exist yet (HTTP 404) and NPM_TOKEN is unset. One-time owner action required: publish the initial version via 'npm login && npm publish --access public' and configure Trusted Publishing on npmjs.com (repo: Liebreich-Software/xrechnung-cli, workflow: publish-npm.yml, environment: npm), or set the NPM_TOKEN repository secret."
+              exit 1
+            fi
           fi
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            npm publish --access public --dry-run
-          else
-            npm publish --provenance --access public
-          fi
+          npm publish --provenance --access public

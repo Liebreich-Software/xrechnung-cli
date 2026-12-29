@@ -32,6 +32,9 @@ npx -y github:Liebreich-Software/xrechnung-cli ./zugferd-invoice.pdf
 # Or via our published npm package (same zero-egress engine)
 npx -y -p liebreich-mcp-compliance xrechnung-en16931-check ./invoice.xml
 
+# Homebrew (macOS / Linux)
+brew install Liebreich-Software/tap/xrechnung-cli
+
 # Recursive batch scan with SARIF 2.1.0 or JUnit XML output for CI
 npx -y github:Liebreich-Software/xrechnung-cli -r --format sarif ./invoices/ > xrechnung.sarif
 npx -y github:Liebreich-Software/xrechnung-cli -r --format junit ./invoices/ > junit.xml
@@ -52,7 +55,7 @@ npx -y github:Liebreich-Software/xrechnung-cli -r --format junit ./invoices/ > j
 ## Production CI Gate & 2027 E-Invoicing Resources
 
 - **Zero-Storage CI Regression Gate (`<= 16 KB` metadata, `0` XML uploads):** [E-Rechnung Release Gate (`99 €` / `199 €` / month, final price, § 19 UStG)](https://liebreichsoftware.com/de/e-rechnung-release-gate/)
-- **Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · `0` disk storage · `26` canonical EN 16931 Auto-Fix rules) & KoSIT Report (`19 €` final price, § 19 UStG):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
+- **Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · `0` disk storage · `26` canonical EN 16931 Auto-Fix rules) & KoSIT Report (`19 €` final price, § 19 UStG):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) · [Sample signed KoSIT report (A4)](https://liebreichsoftware.com/beispiele/kosit-pruefbericht-muster.html?src=xr-cli)
 - **`19 €` Einzelfehler-Diagnose ohne Rechnungs-Upload** *(Endpreis gemäß § 19 UStG, keine USt.-Ausweisung — `0` invoice upload)*: [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung)
 - **`390 €` 48h-Fixpaket** *(bis zu 5 anonymisierte Musterdateien, CI-Check, 30 Tage Regression-Check, Stripe oder B2B-Rechnung · Endpreis gemäß § 19 UStG)*: [DE 48h-Fixpaket](https://liebreichsoftware.com/de/e-rechnung-48h-fix/) · [EN Overview](https://liebreichsoftware.com/en/germany-einvoicing-2027-xrechnung-fix/)
 - **`23` German Error-Fix Guides (`BR-DE-*`, `BR-CO-*`, `PEPPOL-*`):** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/)
@@ -85,7 +88,7 @@ Ready-to-paste configs live in [`examples/ci/`](examples/ci/) (`.gitlab-ci.yml`,
 
 Need Open-Source KoSIT v1.6.3 Validator proof (German Server-RAM, up to 6 MB ZUGFeRD PDF / 2 MB XML, 0 disk storage) for Steuerberater, DATEV, auditors, or rejected ERP exports ahead of `01.01.2027`?
 - **19 € Technische Einzelfehler-Diagnose (ohne Originalrechnung · 0 Upload · Endpreis gemäß § 19 UStG, keine USt.-Ausweisung):** [Direkt zur 19-€-Einzelfehler-Diagnose](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung)
-- **KoSIT-Validator-Prüfbericht (`XRechnung 3.0.2`, Open-Source-KoSIT-Validator v1.6.3 · 3 Prüfläufe · RAM-only · Zero-Storage · Ed25519-Siegel):** **19 € Endpreis** (§ 19 UStG, keine USt.-Ausweisung) -> [Online-Prüfer & 19 € KoSIT-Prüfbericht](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-bridge-title)
+- **KoSIT-Validator-Prüfbericht (`XRechnung 3.0.2`, Open-Source-KoSIT-Validator v1.6.3 · 3 Prüfläufe · RAM-only · Zero-Storage · Ed25519-Siegel):** **19 € Endpreis** (§ 19 UStG, keine USt.-Ausweisung) -> [Online-Prüfer & 19 € KoSIT-Prüfbericht](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-bridge-title) · [Muster-Prüfbericht ansehen](https://liebreichsoftware.com/beispiele/kosit-pruefbericht-muster.html?src=xr-cli)
 - **48h-Fixpaket (bis zu 5 anonymisierte Musterdateien, CI-Check, 30 Tage Regression-Check, Stripe oder B2B-Rechnung):** **390 € Endpreis** (§ 19 UStG, keine USt.-Ausweisung) -> [DE 48h-Fixpaket](https://liebreichsoftware.com/de/e-rechnung-48h-fix/) · [EN 48h Fix Pack](https://liebreichsoftware.com/en/germany-einvoicing-2027-xrechnung-fix/)
 - **JetBrains Marketplace IDE Plugins (`v2027.1.1` · 7 Live · 100 % Offline, Zero-Egress — IntelliJ / PhpStorm / WebStorm / Rider / PyCharm):**
   - [XRechnung Lite (Gratis · #37588)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [XRechnung Pro (#37131)](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator) · [ZeroLeak Lite (#37739)](https://plugins.jetbrains.com/plugin/37739-zeroleak-secret--pii-guard-lite) · [ZeroLeak Pro (#37129)](https://plugins.jetbrains.com/plugin/37129-zeroleak-secret--pii-guard) · [BFSG Lite (#37740)](https://plugins.jetbrains.com/plugin/37740-bfsg--wcag-2-2-aa-guard-lite) · [BFSG Pro (#37130)](https://plugins.jetbrains.com/plugin/37130-bfsg--wcag-2-2-aa-live-guard) · [NIS2 & DORA Guard (#37721)](https://plugins.jetbrains.com/plugin/37721-nis2--dora-live-compliance-guard) · [Alle Plugins](https://liebreichsoftware.com/apps/#jetbrains-marketplace)
