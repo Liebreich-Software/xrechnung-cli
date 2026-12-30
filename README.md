@@ -75,6 +75,8 @@ npx -y github:Liebreich-Software/xrechnung-cli -r --format junit ./invoices/ > j
 
 ## Multi-CI Container Gate (`ghcr.io` — GitLab CI, Bitbucket, Azure DevOps, Jenkins)
 
+> **Note:** Anonymous public pull from `ghcr.io/liebreich-software/xrechnung-cli:latest` currently requires repository package visibility to be switched to Public (`HTTP 401`). Until then, build locally from the included `Dockerfile` (`docker build -t xrechnung-cli .`) or run `npx -y github:Liebreich-Software/xrechnung-cli`.
+
 Pull our zero-dependency, non-root `node:22-alpine` image (`0` secrets, `0` data uploads) from GitHub Container Registry:
 
 ```bash

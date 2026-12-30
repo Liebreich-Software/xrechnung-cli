@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -323,5 +324,20 @@ test("Cheater-RED: exact 1-cent BR-CO-10/13/15/16, BR-S-08 (BG-20/BG-21), BR-CO-
   assert.match(out, /code=BR-CO-10&src=erp-ticket#diagnose-ohne-rechnung/);
   for (const secret of [tmp, "confidential_customer_file", "SECRET-INV-998877", "Confidential Corp GmbH", "Secret Buyer AG", "secret-person@private-corp.example", "DE89370400440532013000", "DE999999999", "39.53", "39.54", "47.05"]) {
     assert.ok(!out.includes(secret), `--erp-ticket leaked forbidden token: ${secret}`);
+  }
+});
+
+test("CLI runs and fails closed (exit 1) when invoked through an npx-style symlink", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xrcli-symlink-"));
+  const linkPath = path.join(tmp, "xrechnung-cli");
+  const badXml = path.join(tmp, "invalid.xml");
+  fs.symlinkSync(path.resolve("bin/xrechnung-cli.mjs"), linkPath);
+  fs.writeFileSync(badXml, '<?xml version="1.0" encoding="UTF-8"?><Invoice></Invoice>');
+  try {
+    const res = spawnSync(process.execPath, [linkPath, badXml], { encoding: "utf8" });
+    assert.equal(res.status, 1, `expected exit 1 via symlink, got ${res.status} (stdout=${res.stdout})`);
+    assert.match(res.stdout, /FAIL/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });

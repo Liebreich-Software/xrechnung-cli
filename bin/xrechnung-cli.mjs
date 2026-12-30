@@ -1167,7 +1167,14 @@ export function runCli(argv = process.argv.slice(2)) {
   return passed ? 0 : 1;
 }
 
-const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+let isDirect = false;
+if (process.argv[1]) {
+  try {
+    isDirect = fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    isDirect = false;
+  }
+}
 if (isDirect) {
   process.exitCode = runCli();
 }
