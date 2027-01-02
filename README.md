@@ -1,4 +1,12 @@
-# xrechnung-cli — Zero-Egress XRechnung 3.0.2 & ZUGFeRD 2.3 CLI Validator (EN 16931)
+# xrechnung-cli — Zero-Egress XRechnung 3.0.2 & ZUGFeRD 2.3 CLI Validator (`v1.0.3` · EN 16931)
+
+[![Release v1.0.3](https://img.shields.io/badge/release-v1.0.3-16a34a?style=flat-square)](https://github.com/Liebreich-Software/xrechnung-cli/releases/tag/v1.0.3)
+[![PyPI uvx](https://img.shields.io/pypi/v/liebreich?style=flat-square&color=3776AB)](https://pypi.org/project/liebreich/)
+[![Homebrew Tap](https://img.shields.io/badge/homebrew-liebreich--software%2Ftap-f59e0b?style=flat-square)](https://github.com/Liebreich-Software/homebrew-tap)
+
+> **Security & Procurement Review:** [1-Page Zero-Egress Security, GDPR AVV & Offline-Verification Dossier (PDF, 97 KB)](https://liebreichsoftware.com/assets/docs/liebreich-zero-egress-security-avv-2027.pdf) · [Watch 15s Live KoSIT Walkthrough (MP4, 228 KB)](https://liebreichsoftware.com/assets/demos/demo_01_xrechnung_kosit_pdf.mp4)
+
+![XRechnung & ZUGFeRD 15s Live KoSIT Validator Walkthrough](https://liebreichsoftware.com/assets/demos/demo_01_xrechnung_kosit_pdf.webp)
 
 **100% offline, zero-dependency, `<40ms` CLI pre-check validator** for German **XRechnung 3.0.2** (UBL 2.1 & UN/CEFACT CII), **ZUGFeRD 2.3 / Factur-X hybrid PDFs**, and **EU EN 16931** electronic invoices — built for Germany's **`01.01.2027` B2B E-Rechnung Mandate** *(deterministic local pre-checks without JVM; full Open-Source KoSIT v1.6.3 validation runs on our German Server-RAM validator, 0 disk storage, up to 6 MB ZUGFeRD PDF / 2 MB XML)*.
 
@@ -32,8 +40,11 @@ npx -y github:Liebreich-Software/xrechnung-cli ./zugferd-invoice.pdf
 # Or via our published npm package (same zero-egress engine)
 npx -y -p liebreich-mcp-compliance xrechnung-en16931-check ./invoice.xml
 
+# Python zero-install (PyPI liebreich 1.3.0, 0 mandatory dependencies)
+uvx liebreich xrechnung ./invoice.xml
+
 # Homebrew (macOS / Linux)
-brew install Liebreich-Software/tap/xrechnung-cli
+brew install liebreich-software/tap/xrechnung-cli
 
 # Recursive batch scan with SARIF 2.1.0 or JUnit XML output for CI
 npx -y github:Liebreich-Software/xrechnung-cli -r --format sarif ./invoices/ > xrechnung.sarif
