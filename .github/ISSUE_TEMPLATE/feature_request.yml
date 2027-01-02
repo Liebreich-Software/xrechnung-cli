@@ -1,0 +1,23 @@
+name: Feature or Rule Request
+description: Request a new compliance rule, ERP edge-case fix, or CI integration for xrechnung-cli (Zero-Egress XRechnung 3.0.2 & ZUGFeRD 2.3 Validator).
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Real-World Problem or Edge Case
+      description: Describe the exact failure mode or rule gap you hit (EN 16931 / XRechnung 3.0.2 (`BR-CO-*`, `BR-DE-*`), ZUGFeRD 2.3 PDF extraction, SARIF/JUnit output, or ERP edge cases).
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Behavior / Expected Output
+      description: Desired CLI flag, rule ID, SARIF/JSON field, or deterministic behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Anonymized Sample Input (Optional)
+      description: Synthetic fixture (zero PII / zero secrets) we can turn into a permanent RED->GREEN regression test.
