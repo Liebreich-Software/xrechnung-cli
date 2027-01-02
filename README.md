@@ -110,3 +110,5 @@ Need Open-Source KoSIT v1.6.3 Validator proof (German Server-RAM, up to 6 MB ZUG
   - [Connect-EOS `31.01.2027` Guide](https://liebreichsoftware.com/apps/connect-eos-2027-forge-migration/) · [20 % DACH Partner-Hub](https://liebreichsoftware.com/de/partner/atlassian/) · [A4 CISO/Admin Approval Sheet (EN)](https://liebreichsoftware.com/en/atlassian-approval/) · [VPAT 2.5](https://liebreichsoftware.com/trust/vpat/) · [Trust Center](https://liebreichsoftware.com/trust/) · [DORA Resilience Copilot](https://liebreichsoftware.com/apps/dora-resilience/)
 
 *Technical EN 16931 validation only — not legal or tax advice.*
+
+- **Empirical KoSIT v1.6.3 Validator Benchmark Study (`XPTY0004` & Blindspots, DE):** [liebreichsoftware.com/studien/kosit-xrechnung-2027-validator-benchmark/](https://liebreichsoftware.com/studien/kosit-xrechnung-2027-validator-benchmark/)
